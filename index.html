@@ -819,7 +819,7 @@ async function start() {
   $("sub").textContent = `Season ${m.season} · ${progress()} · updated ${m.date}`;
   $("about").innerHTML = `<p><strong>How to read it.</strong> Players are compared with all players in their position group in the ${esc(m.league)}: a score of 80 means better than 80% of the players with ${m.min_minutes}+ minutes (for fouls, cards and goals conceded, fewer is better). The position score is a weighted average of its skills (core skills count double, minor ones half); tackles, interceptions, blocks and passes are adjusted for possession in the score, while all figures shown are the real ones. Players with ${m.pool_min_minutes} to ${m.min_minutes - 1} minutes are scored against the same bar but marked as indicative. Club figures are per match; rank 1 = best in the league.</p>
     <p>Data: API-Football, updated ${esc(m.date)}. Match rating = API-Football's own match rating. Positions come from the line-ups. Not included: expected goals per player, distance run, sprints and market values. An independent analysis by ${esc(m.author)}, not affiliated with the league or its clubs.</p>`;
-  const a = player(78), b = player(88);   // opening example: Vanaken vs Schrijvers
+  const a = player(88), b = player(381830);   // opening example: Schrijvers vs De Vlieger
   if (a && b && a.pos === b.pos) { S.a = a; S.b = b; S.pos = a.pos; } else { syncPos("M"); }
   fromHash();
   let seen = false; try { seen = localStorage.getItem("oa-dossier-hint") === "1"; } catch (e) {}
