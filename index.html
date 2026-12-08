@@ -1,0 +1,817 @@
+<title>JPL Player Comparison</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a scouting department's league dossier, same family as the PDF reports, signed with the author's OA mark
+   IDEA the printed league report turned into a desk tool: table, scatter plots and head-to-head sheets
+   PICTURE per view one large chart: title race, club scatter, player scatter, overlaid radar
+   COLOUR navy band #0f1f3d, white sheet, club colours for team highlights, gold for the mark and top players
+   TYPE Barlow Condensed 700 for names and figures + Inter for text
+   LAYOUT laptop: band with mark, search and view tabs; each view = finding, one big chart, then supporting blocks. phone: stacked, panel as full-screen sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#141b2b,#e8ecf4);--muted:light-dark(#4f586b,#a7b0c2);--line:light-dark(#e2e6ee,#26324a);--soft:light-dark(#f3f5f9,#121b2d);--dot:light-dark(#a3aec2,#56637f);--navy:light-dark(#0f1f3d,#c9d6f2);--band:#0f1f3d;--gold:#f2b134;--a:light-dark(#2563eb,#6b97ff);--b:light-dark(#e0570b,#ff8c42);--club:light-dark(#0e9f6e,#34d399);--w:#1f9d55;--d:#8a93a5;--l:#d64545;--grass:light-dark(#1d6b3a,#174f2d);--cl:#f2b134;--eu:#2a78d6;--rel:#d64545}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.mark{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.mono{display:grid;place-items:center;width:36px;height:36px;border-radius:7px;background:var(--gold);color:#0f1f3d;font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.mark b{display:block;font:600 15px/1.2 Inter,sans-serif}.mark span{display:block;font-size:13px;color:#c4cee3}
+.search{position:relative;width:min(340px,100%)}
+.search input{width:100%;font:16px Inter,sans-serif;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:9px 12px;min-height:44px}
+.search input::placeholder{color:#c4cee3}
+.results{position:absolute;z-index:25;left:0;right:0;top:calc(100% + 4px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:340px;overflow:auto;padding:4px}
+.results button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px;font:15px Inter,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}
+.results button[aria-selected=true],.results button:hover{background:var(--soft)}
+.results img{width:24px;height:24px;object-fit:contain}
+.results small{display:block;color:var(--muted);font-size:13px}
+.card .search input{color:var(--ink);background:var(--soft);border-color:var(--line)}
+.card .search input::placeholder{color:var(--muted)}
+h1{font:700 clamp(34px,5vw,50px)/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+.sub{color:#c4cee3;margin:6px 0 14px;font-size:15px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{font:600 15px Inter,sans-serif;color:#c4cee3;background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;min-height:46px;cursor:pointer;white-space:nowrap}
+nav button[aria-current=true]{color:#fff;border-bottom-color:var(--gold)}
+.hint{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:14px}
+.hint button{font:600 14px Inter,sans-serif;background:none;border:1px solid var(--line);border-radius:6px;color:var(--ink);min-height:36px;padding:0 12px;cursor:pointer}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button,.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:40px;cursor:pointer}
+.tabs button:hover,.btn:hover{border-color:var(--muted)}
+.tabs button[aria-pressed=true],.btn[aria-expanded=true]{background:var(--band);border-color:var(--band);color:#fff}
+.chips button{min-height:36px;font-size:13px;padding:0 12px}
+button:focus-visible,input:focus-visible,select:focus-visible,[data-tip]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.view{padding-block:24px 34px}
+.eyebrow{font:600 13px Inter,sans-serif;letter-spacing:.02em;color:var(--navy);margin:0 0 4px}
+h2{font:600 24px/1.25 Inter,sans-serif;margin:0 0 4px}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 8px}
+.lead{margin:0 0 14px;color:var(--muted);font-size:14px}
+.note{margin:8px 0 0;color:var(--muted);font-size:13px}
+.split{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px;align-items:start}
+.block{margin-top:30px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .k{display:block;font:600 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--navy)}
+.kpi b{display:block;font:700 26px/1.15 "Barlow Condensed",sans-serif;margin:2px 0}
+.kpi span.d{font-size:13px;color:var(--muted)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:13px;font-weight:600;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:nth-child(2),td:nth-child(2){text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+td:first-child{border-left:4px solid transparent}
+tr.z-cl td:first-child{border-left-color:var(--cl)}tr.z-eu td:first-child{border-left-color:var(--eu)}tr.z-rel td:first-child{border-left-color:var(--rel)}
+tr.club-selected td:first-child{border-left-color:var(--team-color)}
+tr.club-selected td:nth-child(2){color:var(--team-color);font-weight:600}
+tr.cut td{border-bottom:2px solid var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend i.dot{border-radius:50%}
+.tm{display:flex;gap:8px;align-items:center}
+.tm img{width:20px;height:20px;object-fit:contain}
+.form{display:inline-flex;gap:3px}
+.form i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:3px;font:700 11px Inter,sans-serif;color:#fff;font-style:normal}
+.fW{background:var(--w)}.fD{background:var(--d)}.fL{background:var(--l)}
+.fig{position:relative;height:clamp(340px,40vw,500px)}
+.fig.wide{height:clamp(320px,32vw,440px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg .ax{fill:var(--muted)}
+[data-tip]{cursor:pointer}
+.pitch{position:relative;aspect-ratio:68/80;max-height:540px;margin:0 auto;border-radius:10px;background:repeating-linear-gradient(180deg,var(--grass) 0 10%,color-mix(in srgb,var(--grass) 88%,#fff) 10% 20%);overflow:hidden}
+.pitch::before{content:"";position:absolute;inset:4%;border:2px solid rgba(255,255,255,.55);border-radius:2px}
+.pitch::after{content:"";position:absolute;left:30%;right:30%;bottom:4%;height:14%;border:2px solid rgba(255,255,255,.55);border-bottom:0}
+.chip{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;text-align:center;width:24%;z-index:1}
+.chip img{width:30px;height:30px;object-fit:contain;background:#fff;border-radius:50%;padding:3px}
+.chip b{font:700 15px/1.1 "Barlow Condensed",sans-serif;color:#fff;margin-top:3px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.chip span{font-size:12px;color:#fff;background:rgba(15,31,61,.75);border-radius:4px;padding:0 5px;margin-top:2px}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr) minmax(0,1fr);grid-template-areas:"a fig b";gap:28px;align-items:start}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px}
+.duel .card.a{grid-area:a}.duel .card.b{grid-area:b}
+.pick{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 12px Inter,sans-serif;margin-right:7px;vertical-align:-4px}
+.ba{background:var(--a)}.bb{background:var(--b)}
+select{font:16px Inter,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+.who{display:flex;gap:12px;align-items:center;margin-top:16px}
+.who img{width:44px;height:44px;flex:none;object-fit:contain}
+.name{font:700 28px/1.05 "Barlow Condensed",sans-serif}
+.a .name{color:var(--a)}.b .name{color:var(--b)}
+.club{color:var(--muted);font-size:14px}
+.score{display:flex;align-items:baseline;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
+.score b{font:700 52px/1 "Barlow Condensed",sans-serif}
+.score span{color:var(--muted);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.facts div{font-size:13px;color:var(--muted)}
+.facts strong{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink);white-space:nowrap}
+.best{margin-top:12px;font-size:14px}
+.warn{margin-top:12px;font-size:13px;background:var(--soft);border-radius:6px;padding:8px 10px}
+.figbox{grid-area:fig}
+.figbox>h2,.figbox>p.lead{text-align:center}
+.rlegend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:4px}
+.toggle{display:flex;justify-content:center;margin-top:6px}
+.row{display:grid;grid-template-columns:6.2em minmax(0,1fr) minmax(8.5em,12em) minmax(0,1fr) 6.2em;gap:10px;align-items:center;padding-block:8px;border-top:1px solid var(--line)}
+.row.head{font-size:13px;font-weight:600;color:var(--muted);border-top:0}
+.grp{font:600 15px Inter,sans-serif;margin:20px 0 2px;padding-bottom:4px}
+.val{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.val small{display:block;color:var(--muted);font-size:13px}
+.va{text-align:right}.win{font-weight:700}
+.sk{text-align:center;font-size:14px;font-weight:600}
+.sk small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.track{height:14px;background:var(--soft);border-radius:3px;display:flex;position:relative}
+.track.l{justify-content:flex-end}
+.track i{display:block;height:100%;border-radius:3px}
+.track.l i{background:var(--a)}.track.r i{background:var(--b)}
+.ctx .track i{background:var(--dot)}.ctx .val{color:var(--muted)}
+.track::after{content:"";position:absolute;top:-3px;bottom:-3px;border-left:1px dashed var(--muted)}
+.track.l::after{right:50%}.track.r::after{left:50%}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.filters label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--band)}
+.list{display:grid;gap:8px}
+.yp{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;background:var(--bg)}
+.yp:hover{border-color:var(--muted)}
+.yp img{width:26px;height:26px;object-fit:contain}
+.yp b{font:700 20px "Barlow Condensed",sans-serif;margin-left:auto;white-space:nowrap}
+.yp small{display:block;color:var(--muted);font-size:13px}
+.tcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.team-empty{border:1px dashed var(--line);border-radius:10px;padding:24px;color:var(--muted);text-align:center}
+.keyp{display:grid;gap:6px;margin-top:10px}
+#tip{position:fixed;z-index:20;max-width:260px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:10px 12px;font-size:13px;pointer-events:none}
+#tip strong{font:700 18px/1.1 "Barlow Condensed",sans-serif;display:block}
+#tip span{color:var(--muted)}
+#shade{position:fixed;inset:0;background:rgba(10,18,36,.45);z-index:29}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);z-index:30;background:var(--bg);box-shadow:-8px 0 30px rgba(0,0,0,.25);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) 20px}
+#panel .close{position:sticky;top:0;float:right;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:400 26px/1 Inter,sans-serif;cursor:pointer}
+#panel .ph{display:flex;gap:12px;align-items:center;margin:4px 52px 8px 0}
+#panel .ph img{width:52px;height:52px;object-fit:contain}
+#panel .acts{display:grid;gap:8px;margin-top:18px}
+#panel .acts button{font:600 15px Inter,sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:46px;cursor:pointer;text-align:left;padding:0 14px}
+#panel .acts button.primary{background:var(--band);border-color:var(--band);color:#fff}
+.mini{width:100%;height:270px;display:block;margin-top:10px}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;margin:10px 0}
+@media(prefers-reduced-motion:no-preference){.skel{animation:sh 1.2s linear infinite}.track i{transition:width .35s ease}}
+@keyframes sh{to{background-position:-200% 0}}
+footer{border-top:1px solid var(--line);padding-block:22px 34px;color:var(--muted);font-size:14px}
+footer p{margin:0 0 8px;max-width:84ch}
+footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--muted)}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.duel{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"fig fig" "a b"}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.duel{grid-template-columns:minmax(0,1fr);grid-template-areas:"fig" "a" "b";gap:18px}.tcards{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:4.4em minmax(0,1fr) 7.4em minmax(0,1fr) 4.4em;gap:6px}.val,.sk{font-size:13px}table{font-size:13px}th,td{padding:6px 4px}.hide-s{display:none}.chip b{font-size:13px}.chip img{width:24px;height:24px}.search{width:100%}}
+@media(max-width:600px){
+  #trows .row:not(.head){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"label label" "left-value right-value" "left-track right-track";gap:6px 12px}
+  #trows .row:not(.head) .sk{grid-area:label}
+  #trows .row:not(.head) .val.va{grid-area:left-value;text-align:left}
+  #trows .row:not(.head) .track.l{grid-area:left-track}
+  #trows .row:not(.head) .track.r{grid-area:right-track}
+  #trows .row:not(.head) .val:not(.va){grid-area:right-value;text-align:right}
+  #trows .row.head{grid-template-columns:minmax(0,1fr) 6em minmax(0,1fr);gap:8px}
+  #trows .row.head>span:nth-child(2),#trows .row.head>span:nth-child(4){display:none}
+  #trows .row.head>span:first-child{text-align:left}
+  #trows .row.head>span:last-child{text-align:right}
+}
+</style>
+
+<header class="pad"><div class="wrap">
+  <div class="top">
+    <div class="mark"><span class="mono" aria-hidden="true">OA</span><div><b>Oskar Allaert</b><span>Football analytics</span></div></div>
+    <div class="search" id="gsearch"><input type="search" id="gq" autocomplete="off" placeholder="Search a player or club" aria-label="Search a player or club"><div class="results" id="gres" role="listbox" hidden></div></div>
+  </div>
+  <h1 id="title">Jupiler Pro League</h1>
+  <p class="sub" id="sub">Loading the data…</p>
+  <nav id="nav" aria-label="Views">
+    <button type="button" data-view="league">League</button>
+    <button type="button" data-view="teams">Teams</button>
+    <button type="button" data-view="players">Players</button>
+    <button type="button" data-view="compare">Player vs player</button>
+  </nav>
+</div></header>
+
+<main>
+  <div class="pad" id="loading"><div class="wrap view"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="height:300px"></div></div></div>
+  <div class="pad" id="hintbox" hidden><div class="wrap" style="padding-top:18px"><div class="hint"><span>Tip: click any club or player (in charts, tables and lists) for details and comparisons. Use the search box at the top to find anyone.</span><button type="button" id="hintok">Got it</button></div></div></div>
+
+  <section class="pad view" id="v-league" hidden><div class="wrap">
+    <div class="figs" id="kpis"></div>
+    <p class="eyebrow">Title race</p>
+    <h2 id="race-h">&nbsp;</h2>
+    <p class="lead">Points after each matchday. Top 3 and bottom 3 are named; clubs selected under Teams are highlighted.</p>
+    <div class="fig wide" id="race"><svg></svg></div>
+    <div class="split block">
+      <div>
+        <p class="eyebrow">League table</p>
+        <h2 id="table-h">&nbsp;</h2>
+        <p class="lead">Click a club for its details. xG = the quality of the chances created and conceded per match.</p>
+        <div class="scroll"><table id="table"></table></div>
+        <div class="legend" id="zones"></div>
+      </div>
+      <div>
+        <p class="eyebrow">Team of the season so far</p>
+        <h2>The best 4-3-3</h2>
+        <p class="lead" id="xi-lead">&nbsp;</p>
+        <div class="pitch" id="pitch"></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="pad view" id="v-teams" hidden><div class="wrap">
+    <div class="controls">
+      <label class="pick" for="ta" style="margin:0"><span class="badge ba">A</span><select id="ta"></select></label>
+      <label class="pick" for="tb" style="margin:0"><span class="badge bb">B</span><select id="tb"></select></label>
+    </div>
+    <p class="team-empty" id="tempty">Choose two clubs to compare.</p>
+    <div id="team-comparison" hidden>
+    <p class="eyebrow">Club vs club</p>
+    <h2 id="tfind">&nbsp;</h2>
+    <div class="controls" style="margin-top:14px"><div class="tabs chips" id="tviews" role="group" aria-label="Chart"></div></div>
+    <h3 id="tview-h">&nbsp;</h3>
+    <p class="lead" id="tview-l">&nbsp;</p>
+    <div class="fig wide" id="tscat"><svg></svg></div>
+    <div class="tcards" id="tcards"></div>
+    <div class="block" id="trows"></div>
+    </div>
+  </div></section>
+
+  <section class="pad view" id="v-players" hidden><div class="wrap">
+    <div class="controls"><div class="tabs" id="ptabs" role="group" aria-label="Position group"></div></div>
+    <div class="controls"><div class="tabs chips" id="pviews" role="group" aria-label="Chart"></div><button type="button" class="btn chips" id="fbtn" aria-expanded="false" aria-controls="filters">Filters</button></div>
+    <div class="filters" id="filters" hidden>
+      <label for="hclub">Highlight a club <select id="hclub"></select></label>
+      <span id="custom" hidden style="display:contents"><label for="cx">X-axis <select id="cx"></select></label><label for="cy">Y-axis <select id="cy"></select></label></span>
+    </div>
+    <div class="split">
+      <div>
+        <p class="eyebrow" id="pv-eyebrow">&nbsp;</p>
+        <h2 id="ph">&nbsp;</h2>
+        <p class="lead" id="plead">&nbsp;</p>
+        <div class="fig" id="pscat"><svg></svg></div>
+        <div class="legend" id="plegend"></div>
+        <p class="note" id="pnote"></p>
+      </div>
+      <div>
+        <h3>Top 10</h3>
+        <div class="scroll"><table id="ptop"></table></div>
+        <h3 style="margin-top:22px">Players in form</h3>
+        <p class="lead" style="margin-bottom:8px">Average match rating over the last 5 matches (at least 3).</p>
+        <div class="list" id="pform"></div>
+        <h3 style="margin-top:22px">Best young players (22 or younger)</h3>
+        <div class="list" id="pyoung"></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="pad view" id="v-compare" hidden><div class="wrap">
+    <div class="controls">
+      <div class="tabs" id="ctabs" role="group" aria-label="Position group"></div>
+      <label class="check"><input type="checkbox" id="all"> Also players with 200 to 449 minutes (indicative)</label>
+    </div>
+    <div class="duel">
+      <div class="card a"><label class="pick" for="pa"><span class="badge ba">A</span>Player A</label><div class="search"><input type="search" id="pa" autocomplete="off" placeholder="Type a name or club"><div class="results" id="pares" hidden></div></div><div id="ca"></div></div>
+      <div class="figbox">
+        <p class="eyebrow" style="text-align:center">Player vs player</p>
+        <h2 id="finding">&nbsp;</h2><p class="lead" id="figsub"></p>
+        <div class="fig" id="fig"><svg></svg></div>
+        <div class="rlegend" id="rlegend"></div>
+        <div class="toggle"><label class="check"><input type="checkbox" id="top10"> Show the top 10% of the position (grey)</label></div>
+        <div id="similar"></div>
+      </div>
+      <div class="card b"><label class="pick" for="pb"><span class="badge bb">B</span>Player B</label><div class="search"><input type="search" id="pb" autocomplete="off" placeholder="Type a name or club"><div class="results" id="pbres" hidden></div></div><div id="cb"></div></div>
+    </div>
+    <div class="block"><p class="eyebrow">Skill by skill</p><h2>Where the difference is</h2><p class="lead">Real figure and rank next to each bar. For skills in the score, bars show the score out of 100; context bars show rank percentile. The dashed line marks the league middle. Scores are calculated separately for each position.</p><div id="rows"></div></div>
+  </div></section>
+</main>
+
+<footer class="pad"><div class="wrap"><div class="mark"><span class="mono" aria-hidden="true">OA</span><div><b>Oskar Allaert</b><span>Football analytics</span></div></div><div id="about"></div></div></footer>
+<div id="tip" hidden></div>
+<div id="shade" hidden></div>
+<aside id="panel" hidden aria-modal="true" role="dialog" aria-label="Details"></aside>
+
+<script>
+{
+const S = {meta: null, players: [], view: "league", pos: "M", pview: {}, cx: null, cy: null, hclub: 0,
+  a: null, b: null, all: false, top10: false, ta: null, tb: null, tview: "chances", found: null};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const ord = n => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+const logo = id => S.meta.logos[id] ? `<img src="${esc(S.meta.logos[id])}" alt="">` : "";
+const plabel = p => `${p.name} (${p.team})`;
+const group = code => S.meta.positions.find(g => g.code === code);
+const player = id => S.players.find(p => p.id === id);
+const team = id => S.meta.teams.find(t => t.id === id);
+const color = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+const signed = (v, d = 2) => v == null ? "-" : (v > 0 ? "+" : "") + v.toFixed(d);
+const nice = (lo, hi, n = 5) => { const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1))); const step = [1, 2, 5, 10].map(k => k * st).find(s => (hi - lo) / s <= n) || st * 10; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out; };
+const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; };
+const progress = () => S.meta.matchday ? `Matchday ${S.meta.matchday} of ${S.meta.matchdays}` : `${S.meta.played} of ${S.meta.total} matches`;
+const zoneType = z => !z ? "" : /Champions League/.test(z) ? "cl" : /Europa|Conference/.test(z) ? "eu" : /Relegation/.test(z) ? "rel" : "";
+const inPool = (code, all) => S.players.filter(p => p.pos === code && (all || p.minutes >= S.meta.min_minutes));
+const ranked = code => inPool(code, false).sort((x, y) => y.score - x.score);
+const formBadges = f => `<span class="form">${f.map(r => `<i class="f${esc(r)}">${esc(r)}</i>`).join("")}</span>`;
+const bestText = p => p.best ? `${p.best.label} (${ord(p.best.rank)} of ${p.best.of})` : "-";
+const tipAttr = key => `data-tip="${key}" tabindex="0" role="button"`;
+
+/* ---------- search boxes (accent-insensitive, keyboard friendly) ---------- */
+function searchBox(input, list, source, pick) {
+  let items = [], sel = 0;
+  const draw = () => { list.innerHTML = items.map((it, i) => `<button type="button" role="option" aria-selected="${i === sel}" data-i="${i}">${it.img || ""}<span>${esc(it.label)}<small>${esc(it.sub)}</small></span></button>`).join(""); list.hidden = !items.length; };
+  input.addEventListener("input", () => { const q = norm(input.value.trim()); items = q.length < 2 ? [] : source(q).slice(0, 8); sel = 0; draw(); });
+  input.addEventListener("keydown", e => {
+    if (list.hidden) return;
+    if (e.key === "ArrowDown") { sel = Math.min(sel + 1, items.length - 1); draw(); e.preventDefault(); }
+    if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); draw(); e.preventDefault(); }
+    if (e.key === "Enter" && items[sel]) { e.preventDefault(); const it = items[sel]; list.hidden = true; input.value = ""; input.blur(); pick(it); }
+    if (e.key === "Escape") { list.hidden = true; }
+  });
+  list.addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (!b) return; const it = items[+b.dataset.i]; list.hidden = true; input.value = ""; pick(it); });
+  document.addEventListener("click", e => { if (!e.target.closest || (e.target.closest(".search") !== input.parentElement)) list.hidden = true; });
+}
+const playerItems = filter => q => S.players.filter(p => (!filter || filter(p)) && (norm(p.name).includes(q) || norm(p.team).includes(q)))
+  .sort((x, y) => y.minutes - x.minutes).map(p => ({kind: "p", id: p.id, label: p.name, sub: `${p.team} · ${p.role_name || group(p.pos).name}`, img: logo(p.team_id)}));
+
+/* ---------- hover preview (mouse) and detail panel (click / tap / Enter) ---------- */
+const tip = $("tip");
+function tipHtml(key) {
+  const id = +key.slice(1);
+  if (key[0] === "p") { const p = player(id), g = group(p.pos); return `<strong>${esc(p.name)}</strong><span>${esc(p.team)} · ${esc(g.score_name)} ${p.score} (${ord(p.score_rank)})</span><br><span>Click for details</span>`; }
+  const t = team(id); return `<strong>${esc(t.name)}</strong><span>${ord(t.position)} · ${t.pts} pts · form ${t.form.join("")}</span><br><span>Click for details</span>`;
+}
+document.addEventListener("pointermove", e => {
+  const t = e.target.closest?.("[data-tip]");
+  if (t && e.pointerType === "mouse" && $("panel").hidden) {
+    tip.innerHTML = tipHtml(t.dataset.tip); tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - r.width - 8)) + "px";
+    tip.style.top = (e.clientY + 14 + r.height > innerHeight ? e.clientY - r.height - 14 : e.clientY + 14) + "px";
+  } else tip.hidden = true;
+});
+document.addEventListener("click", e => {
+  const sim = e.target.closest?.("[data-sim]");
+  if (sim) { S.b = player(+sim.dataset.sim); render(); return; }
+  const act = e.target.closest?.("#panel [data-act]");
+  if (act) { doAct(act.dataset.act, +act.dataset.id); return; }
+  if (e.target.closest?.("#panel .close") || e.target === $("shade")) { closePanel(); return; }
+  const t = e.target.closest?.("[data-tip]");
+  if (t) openPanel(t.dataset.tip);
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-tip]")) { e.preventDefault(); openPanel(e.target.dataset.tip); }
+  if (e.key === "Escape" && !$("panel").hidden) closePanel();
+});
+let lastFocus = null;
+function openPanel(key) {
+  tip.hidden = true; lastFocus = document.activeElement;
+  const id = +key.slice(1), panel = $("panel");
+  panel.innerHTML = `<button type="button" class="close" aria-label="Close">×</button>` + (key[0] === "p" ? playerPanel(player(id)) : teamPanel(team(id)));
+  panel.hidden = false; $("shade").hidden = false;
+  panel.querySelector(".close").focus();
+}
+function closePanel() { $("panel").hidden = true; $("shade").hidden = true; lastFocus?.focus?.(); }
+function playerPanel(p) {
+  const g = group(p.pos), sameA = S.a && S.a.pos === p.pos && S.a.id !== p.id;
+  const inv = (p.pos === "W" || p.pos === "ST") && p.involvement != null ? `<div>Goal involvement<strong>${p.involvement}%</strong></div>` : "";
+  const mid = p.pos === "M" && p.offensive != null ? `<div>With the ball<strong>${p.offensive}</strong></div><div>Winning it back<strong>${p.defensive}</strong></div>` : "";
+  return `<div class="ph">${logo(p.team_id)}<div><div class="name">${esc(p.name)}</div><div class="club">${esc(p.team)} · ${esc(p.role_name || g.name)}${p.age ? " · " + p.age + " years" : ""}</div></div></div>
+    <div class="score"><b>${p.score}</b><span>/100 ${esc(g.score_name)} · ${ord(p.score_rank)} of ${g.size}</span></div>
+    ${p.minutes < S.meta.min_minutes ? `<div class="warn">Only ${p.minutes} minutes: an indication, not a verdict.</div>` : ""}
+    <div class="facts"><div>Minutes<strong>${p.minutes}</strong></div><div>Share of club minutes<strong>${p.minutes_share ?? "-"}%</strong></div>
+    <div>Matches / starts<strong>${p.matches ?? "-"} / ${p.starts ?? "-"}</strong></div><div>Goals + assists<strong>${p.goals} + ${p.assists}</strong></div>
+    <div>Match rating<strong>${p.rating != null ? p.rating.toFixed(2) : "-"}</strong></div><div>Form, last 5<strong>${p.form5 ? p.form5.rating.toFixed(2) : "-"}</strong></div>${inv}${mid}</div>
+    <div class="best"><b>Best skill:</b> ${esc(bestText(p))}</div>
+    ${miniRadar(p)}
+    <p class="note" style="text-align:center">Score per skill out of 100; dashed ring = league middle</p>
+    <div class="acts"><button type="button" class="primary" data-act="cmp" data-id="${p.id}">Compare with the most similar player</button>
+    ${sameA ? `<button type="button" data-act="setb" data-id="${p.id}">Compare with ${esc(S.a.name)}</button>` : ""}
+    <button type="button" data-act="chart" data-id="${p.id}">Show in the ${esc(g.name.toLowerCase())} chart</button></div>`;
+}
+function teamPanel(t) {
+  const m = t.metrics, other = S.ta && S.ta.id !== t.id ? S.ta : S.tb && S.tb.id !== t.id ? S.tb : null;
+  return `<div class="ph">${logo(t.id)}<div><div class="name">${esc(t.name)}</div><div class="club">${ord(t.position)} · ${t.pts} pts${t.zone ? " · " + esc(t.zone.replace("Promotion - ", "").replace("Relegation - ", "relegated to ")) : ""}</div></div></div>
+    <div class="facts"><div>W-D-L<strong>${t.w}-${t.d}-${t.l}</strong></div><div>Goals<strong>${t.gf}-${t.ga}</strong></div>
+    <div>xG created<strong>${m.xg_for_pg?.text ?? "-"} <small>(${m.xg_for_pg ? ord(m.xg_for_pg.rank) : "-"})</small></strong></div><div>xG conceded<strong>${m.xg_against_pg?.text ?? "-"} <small>(${m.xg_against_pg ? ord(m.xg_against_pg.rank) : "-"})</small></strong></div>
+    <div>xG difference<strong>${m.xg_diff_pg?.text ?? "-"}</strong></div><div>Home / away pts per match<strong>${t.home_ppg ?? "-"} / ${t.away_ppg ?? "-"}</strong></div></div>
+    <div class="best"><b>Form:</b> ${formBadges(t.form)} &nbsp; <b>Top player:</b> ${t.top_rated ? esc(t.top_rated.name) + " (match rating " + t.top_rated.rating.toFixed(2) + ")" : "-"}</div>
+    <h3 style="margin-top:16px">Key players</h3><div class="keyp">${t.key_players.map(player).filter(Boolean).map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.role_name || "")}</small></div><b>${p.score}</b></div>`).join("")}</div>
+    <div class="acts">${other ? `<button type="button" class="primary" data-act="tcmp" data-id="${t.id}">Compare with ${esc(other.name)}</button>` : ""}
+    <button type="button" data-act="tteams" data-id="${t.id}">Open in the club comparison</button></div>`;
+}
+function doAct(act, id) {
+  closePanel();
+  if (act === "cmp" || act === "setb") {
+    const p = player(id);
+    S.pos = p.pos;
+    if (act === "cmp") { S.a = p; S.b = similar(p)[0]?.q || ranked(p.pos).find(q => q.id !== id); } else { S.b = p; }
+    if (p.minutes < S.meta.min_minutes) { S.all = true; $("all").checked = true; }
+    go("compare");
+  } else if (act === "chart") { const p = player(id); S.pos = p.pos; S.found = id; go("players"); }
+  else if (act === "tcmp") { const t = team(id), other = S.ta && S.ta.id !== id ? S.ta : S.tb; S.ta = other; S.tb = t; go("teams"); }
+  else if (act === "tteams") { const t = team(id); if (S.tb && S.tb.id === id) S.tb = S.ta; S.ta = t; go("teams"); }
+}
+function miniRadar(p) {
+  const g = group(p.pos), n = g.skills.length, W = 380, H = 270, R = 86, cx = W / 2, cy = H / 2;
+  const ang = i => -Math.PI / 2 + i * 2 * Math.PI / n, pt = (i, v) => [cx + Math.cos(ang(i)) * R * v / 100, cy + Math.sin(ang(i)) * R * v / 100];
+  const ring = v => g.skills.map((_, i) => pt(i, v).join(",")).join(" ");
+  const pts = g.skills.map((k, i) => pt(i, p.skills[k.key]?.score ?? 0).join(",")).join(" ");
+  const labels = g.skills.map((k, i) => { const a = ang(i), x = cx + Math.cos(a) * (R + 10), y = cy + Math.sin(a) * (R + 10);
+    const an = Math.cos(a) > .3 ? "start" : Math.cos(a) < -.3 ? "end" : "middle", dy = Math.sin(a) > .3 ? 11 : Math.sin(a) < -.3 ? -3 : 4;
+    return `<text x="${x}" y="${y + dy}" text-anchor="${an}">${esc(k.label.replace(" /90", ""))}</text>`; }).join("");
+  return `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="Skill profile"><polygon points="${ring(100)}" fill="none" stroke="var(--line)"/><polygon points="${ring(50)}" fill="none" stroke="var(--muted)" stroke-dasharray="4 4"/><polygon points="${pts}" fill="var(--a)" fill-opacity=".18" stroke="var(--a)" stroke-width="2.5" stroke-linejoin="round"/>${labels}</svg>`;
+}
+
+/* ---------- generic scatter (SVG at real size) ---------- */
+function scatter(boxId, items, o) {
+  const box = $(boxId), svg = box.querySelector("svg"), W = box.clientWidth, H = box.clientHeight;
+  if (!W) return;
+  const pts = items.filter(i => i.x != null && i.y != null);
+  if (!pts.length) { svg.innerHTML = `<text class="ax" x="${W / 2}" y="${H / 2}" text-anchor="middle">No figures for this chart</text>`; return; }
+  const m = {l: 56, r: 22, t: 18, b: 50};
+  const xs = pts.map(i => i.x), ys = pts.map(i => i.y);
+  const pad = (a, b) => { const d = (b - a) || 1; return [a - d * .07, b + d * .07]; };
+  let [x0, x1] = pad(Math.min(...xs), Math.max(...xs)), [y0, y1] = pad(Math.min(...ys), Math.max(...ys));
+  if (o.zero) { x0 = Math.min(0, x0); y0 = Math.min(0, y0); }
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => o.invertY ? m.t + (v - y0) / (y1 - y0) * (H - m.t - m.b) : H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const tx = nice(x0, x1, W < 480 ? 4 : 6), ty = nice(y0, y1, 5);
+  let s = `<defs><clipPath id="clip-${boxId}"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}"/></clipPath></defs>`;
+  s += tx.map(v => `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/><text class="ax" x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`).join("")
+    + ty.map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="ax" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+  if (o.diagonals) s += `<g clip-path="url(#clip-${boxId})">` + o.diagonals.map(k => `<line x1="${X(0)}" y1="${Y(0)}" x2="${X(x1)}" y2="${Y(x1 * k)}" stroke="var(--muted)" stroke-dasharray="2 4"/><text class="ax" x="${X(Math.min(x1, (y1 * .97) / k)) - 4}" y="${Y(Math.min(x1 * k, y1 * .97)) - 4}" text-anchor="end">${k * 100}%</text>`).join("") + `</g>`;
+  const mx = median(xs), my = median(ys);
+  s += `<line x1="${X(mx)}" x2="${X(mx)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-dasharray="4 4"/><line x1="${m.l}" x2="${W - m.r}" y1="${Y(my)}" y2="${Y(my)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  if (o.best !== "") s += `<text class="ax" x="${W - m.r}" y="${m.t + 12}" text-anchor="end" font-weight="700">${esc(o.best || "BETTER ON BOTH")}</text>`;
+  s += `<text class="ax" x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(o.xl)}</text><text class="ax" transform="translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">${esc(o.yl)}</text>`;
+  const rank = i => i.hl ? 3 : i.club ? 2 : i.top ? 1 : 0;
+  s += pts.slice().sort((p, q) => rank(p) - rank(q)).map(i => {
+    const cx = X(i.x), cy = Y(i.y);
+    const accent = i.color ? esc(i.color) : i.hl ? `var(--${i.hl})` : null;
+    if (i.img) {
+      const ring = accent || "var(--line)";
+      const letter = i.hl ? `<circle cx="${cx + 13}" cy="${cy - 13}" r="8" fill="${accent}"/><text x="${cx + 13}" y="${cy - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" stroke="none">${i.hl.toUpperCase()}</text>` : "";
+      return `<g ${tipAttr(i.key)}><circle cx="${cx}" cy="${cy}" r="16" fill="var(--bg)" stroke="${ring}" stroke-width="${i.hl ? 3 : 1}"/><image href="${esc(i.img)}" x="${cx - 11}" y="${cy - 11}" width="22" height="22"/>${letter}</g>`;
+    }
+    const col = accent || (i.club ? "var(--club)" : i.top ? "var(--navy)" : "var(--dot)");
+    const r = i.hl ? 8 : i.top || i.club ? 7 : 5.5, edge = i.top && !i.hl ? "var(--gold)" : "var(--bg)";
+    const dot = i.hollow ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--bg)" stroke="${col}" stroke-width="2"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="${edge}" stroke-width="${i.top ? 2.5 : 1.5}"/>`;
+    const lab = i.label ? `<text x="${cx + 11}" y="${cy + 4}" font-weight="700" fill="${col}">${esc(i.label)}</text>` : "";
+    return `<g ${tipAttr(i.key)} aria-label="${esc(i.name || "")}"><circle cx="${cx}" cy="${cy}" r="12" fill="transparent"/>${dot}${lab}</g>`;
+  }).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+
+/* ---------- butterfly rows (A left, B right) ---------- */
+const bflyHead = (aName, bName, title) => `<div class="row head"><span class="va" style="color:var(--a)"><span class="badge ba">A</span>${esc(aName)}</span><span></span><span class="sk">${esc(title)}</span><span></span><span style="color:var(--b)"><span class="badge bb">B</span>${esc(bName)}</span></div>`;
+const bfly = (rows, ctx) => rows.map(r => `<div class="row${ctx ? " ctx" : ""}"><span class="val va ${!ctx && r.aw > r.bw ? "win" : ""}">${esc(r.at)}<small>${esc(r.ar)}</small></span>
+  <span class="track l"><i style="width:${r.aw}%"></i></span><span class="sk">${esc(r.label)}<small>${esc(r.sub)}</small></span>
+  <span class="track r"><i style="width:${r.bw}%"></i></span><span class="val ${!ctx && r.bw > r.aw ? "win" : ""}">${esc(r.bt)}<small>${esc(r.br)}</small></span></div>`).join("");
+
+/* ---------- League ---------- */
+function drawRace() {
+  const box = $("race"), svg = box.querySelector("svg"), W = box.clientWidth, H = box.clientHeight;
+  if (!W) return;
+  const teams = S.meta.teams, n = Math.max(...teams.map(t => t.race.length)), top = Math.max(...teams.map(t => t.race.at(-1) || 0));
+  const m = {l: 44, r: W < 480 ? 120 : 170, t: 14, b: 40};
+  const X = r => m.l + (r - 1) / Math.max(1, n - 1) * (W - m.l - m.r), Y = v => H - m.b - v / (top || 1) * (H - m.t - m.b);
+  let s = nice(0, top, 5).map(v => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="ax" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
+    + nice(1, n, W < 480 ? 4 : 10).filter(v => Number.isInteger(v)).map(v => `<text class="ax" x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`).join("")
+    + `<text class="ax" x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle">Matchday</text>`;
+  const hl = t => t.id === S.ta?.id ? "a" : t.id === S.tb?.id ? "b" : null;
+  const named = new Set([...teams.slice(0, 3), ...teams.slice(-3)].map(t => t.id));
+  const order = teams.slice().sort((p, q) => (hl(p) ? 2 : named.has(p.id) ? 1 : 0) - (hl(q) ? 2 : named.has(q.id) ? 1 : 0));
+  const labels = order.filter(t => hl(t) || named.has(t.id)).map(t => ({t, y: Y(t.race.at(-1) || 0)})).sort((p, q) => p.y - q.y);
+  for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 20) labels[i].y = labels[i - 1].y + 20;
+  s += order.map(t => {
+    const pts = t.race.map((v, i) => `${X(i + 1)},${Y(v)}`).join(" "), h = hl(t);
+    const col = h ? t.color || `var(--${h})` : named.has(t.id) ? "var(--navy)" : "var(--dot)";
+    const halo = h ? `<polyline points="${pts}" fill="none" stroke="var(--bg)" stroke-width="7"/>` : "";
+    return `<g ${tipAttr("t" + t.id)} aria-label="${esc(t.name)}"><polyline points="${pts}" fill="none" stroke="transparent" stroke-width="12"/>${halo}<polyline points="${pts}" fill="none" stroke="${esc(col)}" stroke-width="${h ? 3 : named.has(t.id) ? 1.8 : 1.2}" stroke-opacity="${h || named.has(t.id) ? 1 : .6}"/></g>`;
+  }).join("");
+  s += labels.map(({t, y}) => {
+    const h = hl(t), x = X(t.race.length) + 7, col = h ? t.color || `var(--${h})` : "var(--ink)";
+    const mark = h && S.meta.logos[t.id] ? `<circle cx="${x + 9}" cy="${y + 1}" r="10" fill="var(--bg)" stroke="${esc(col)}"/><image href="${esc(S.meta.logos[t.id])}" x="${x + 1}" y="${y - 7}" width="16" height="16"/>` : "";
+    const short = W < 480 ? ({"Union St. Gilloise": "Union SG", "Club Brugge KV": "Club Brugge", "Standard Liege": "Standard",
+      "Lommel United": "Lommel", "Cercle Brugge": "Cercle", "KVC Westerlo": "Westerlo", "RAAL La Louvière": "RAAL"}[t.name] || t.name) : t.name;
+    return `<g data-tip="t${t.id}" aria-label="${esc(t.name)}">${mark}<text x="${x + (mark ? 23 : 0)}" y="${y + 4}" font-size="${W < 480 ? 12 : 13}" font-weight="${h ? 700 : 500}" fill="${esc(col)}">${esc(short)}</text></g>`;
+  }).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+function renderLeague() {
+  const m = S.meta, teams = m.teams;
+  const scorer = S.players.slice().sort((p, q) => q.goals - p.goals || q.assists - p.assists)[0];
+  const leader = teams[0], second = teams[1];
+  const inform = teams.slice().sort((p, q) => q.last5 - p.last5 || (q.gf - q.ga) - (p.gf - p.ga))[0];
+  const kpi = (k, v, d, tipKey) => `<div class="kpi" ${tipKey ? tipAttr(tipKey) : ""}><span class="k">${esc(k)}</span><b>${esc(v)}</b><span class="d">${esc(d)}</span></div>`;
+  $("kpis").innerHTML = kpi("Matchday", m.matchday ? `${m.matchday} of ${m.matchdays}` : `${m.played} of ${m.total}`, `updated ${m.date}`)
+    + kpi("Leader", leader.name, `${leader.pts} pts · +${leader.pts - second.pts} on ${second.name}`, "t" + leader.id)
+    + kpi("In form", inform.name, `${inform.last5} of 15 pts in the last 5 matches`, "t" + inform.id)
+    + kpi("Top scorer", scorer.name, `${scorer.goals} goals · ${scorer.team}`, "p" + scorer.id);
+  $("race-h").textContent = `${leader.name} lead with ${leader.pts} points, ${leader.pts - second.pts} ahead of ${second.name}`;
+  const bottom = teams.at(-1);
+  $("table-h").textContent = `${leader.name} on top, ${bottom.name} bottom with ${bottom.pts} points`;
+  $("table").innerHTML = `<thead><tr><th>#</th><th>Club</th><th>P</th><th class="hide-s">W-D-L</th><th>Goals</th><th>Pts</th><th class="hide-s">xG for-against</th><th class="hide-s">Form</th></tr></thead><tbody>`
+    + teams.map((t, i) => { const z = zoneType(t.zone), next = teams[i + 1], cut = next && zoneType(next.zone) !== z;
+      const selected = t.id === S.ta?.id || t.id === S.tb?.id;
+      return `<tr class="${z ? "z-" + z : ""}${cut ? " cut" : ""}${selected ? " club-selected" : ""}" style="--team-color:${esc(t.color || "transparent")}" ${tipAttr("t" + t.id)}><td>${t.position}</td><td><span class="tm">${logo(t.id)}${esc(t.name)}</span></td><td>${t.played}</td>
+      <td class="hide-s">${t.w}-${t.d}-${t.l}</td><td>${t.gf}-${t.ga}</td><td><b>${t.pts}</b></td>
+      <td class="hide-s">${t.metrics.xg_for_pg?.text ?? "-"}-${t.metrics.xg_against_pg?.text ?? "-"}</td><td class="hide-s">${formBadges(t.form)}</td></tr>`; }).join("") + "</tbody>";
+  const zones = [...new Map(teams.filter(t => t.zone).map(t => [t.zone, t])).values()];
+  $("zones").innerHTML = zones.map(t => `<span><i style="background:var(--${zoneType(t.zone)})"></i>${esc(t.zone.replace("Promotion - ", "").replace("Relegation - ", "Relegated to "))}${t.zone.startsWith("Relegation") ? "" : ` (place ${t.position})`}</span>`).join("") + (zones.length ? `<span>Form: newest on the right. Zones as given by API-Football.</span>` : "");
+  $("xi-lead").textContent = `Per position the highest score (from ${m.min_minutes} minutes). ${progress()}, so early in the season.`;
+  $("pitch").innerHTML = m.xi.map(s => { const p = player(s.id); return p ? `<div class="chip" ${tipAttr("p" + p.id)} style="left:${s.x}%;top:${100 - s.y}%">${logo(p.team_id)}<b>${esc(p.name)}</b><span>${esc(s.slot_name)} · ${s.score}</span></div>` : ""; }).join("");
+  drawRace();
+}
+
+/* ---------- Teams ---------- */
+const TVIEWS = [
+  {id: "chances", name: "Chances", x: "xg_for_pg", y: "xg_against_pg", xl: "xG created per match", yl: "xG conceded per match (up = fewer)", lead: "Expected goals (xG) per match. Right = creates more, up = concedes less.", h: "Who creates and who allows chances?"},
+  {id: "shots", name: "Shots", x: "shots_pg", y: "shots_against_pg", xl: "Shots per match", yl: "Shots conceded per match (up = fewer)", lead: "Shots per match. Right = shoots more, up = allows fewer shots.", h: "Who shoots and who allows shots?"},
+  {id: "style", name: "Style", x: "possession", y: "pass_pct", xl: "Possession %", yl: "Pass accuracy %", lead: "Right = more of the ball, up = more accurate passing. Top right plays with the ball, bottom left on the counter.", h: "Who plays with the ball?", best: ""},
+];
+const TBLOCKS = [
+  {name: "Results", keys: ["points_pg", "goals_for_pg", "goals_against_pg"]},
+  {name: "Chances", keys: ["xg_for_pg", "xg_against_pg", "xg_diff_pg"]},
+  {name: "Finishing and goalkeeping (season)", keys: ["goals_minus_xg", "xg_minus_goals_against"]},
+  {name: "Shooting", keys: ["shots_pg", "shots_on_pg", "shots_against_pg", "shots_on_against_pg"]},
+  {name: "Style and discipline (context, no winner)", keys: ["possession", "pass_pct", "corners_pg", "fouls_pg", "yellow_pg"], ctx: true},
+];
+const TSUB = {goals_minus_xg: "above 0 = scores more than the chances", xg_minus_goals_against: "above 0 = concedes fewer than the chances"};
+function teamHeading(A, B) {
+  const xa = A.metrics.xg_diff_pg?.value, xb = B.metrics.xg_diff_pg?.value;
+  const chances = xa == null || xb == null ? "" : `xG difference ${signed(xa)} vs ${signed(xb)}`;
+  if (A.pts === B.pts) return `Level on points; ${xa >= xb ? A.name : B.name} has the better chances (${chances})`;
+  const [w, l, wx, lx] = A.pts > B.pts ? [A, B, xa, xb] : [B, A, xb, xa];
+  const diff = w.pts - l.pts, pts = `${diff} point${diff === 1 ? "" : "s"} more`;
+  if (wx == null) return `${w.name}: ${pts}`;
+  return wx >= lx ? `${w.name}: ${pts}, and the better chances (${chances})` : `${w.name}: ${pts}, but ${l.name} has the better chances (${chances})`;
+}
+function renderTeams() {
+  const m = S.meta, n = m.teams.length, A = S.ta, B = S.tb;
+  const opts = `<option value="">Select a team</option>` + m.teams.map(t => `<option value="${t.id}">${t.position}. ${esc(t.name)}</option>`).join("");
+  $("ta").innerHTML = opts; $("tb").innerHTML = opts; $("ta").value = A?.id ?? ""; $("tb").value = B?.id ?? "";
+  const ready = Boolean(A && B);
+  $("team-comparison").hidden = !ready;
+  $("tempty").hidden = ready;
+  if (!ready) {
+    const selected = A || B;
+    $("tempty").textContent = selected ? `Choose another team to compare with ${selected.name}.` : "Choose two clubs to compare.";
+    return;
+  }
+  for (const [property, club] of [["--a", A], ["--b", B]]) {
+    if (club.color) $("team-comparison").style.setProperty(property, club.color);
+    else $("team-comparison").style.removeProperty(property);
+  }
+  $("tviews").innerHTML = TVIEWS.map(v => `<button type="button" data-tv="${v.id}" aria-pressed="${v.id === S.tview}">${esc(v.name)}</button>`).join("");
+  $("tfind").textContent = teamHeading(A, B);
+  const tcard = (t, side) => `<div class="card ${side}"><div class="tm">${logo(t.id)}<span class="badge b${side}">${side.toUpperCase()}</span><span class="name" style="font-size:24px">${esc(t.name)}</span></div>
+    <div class="facts"><div>Position<strong>${ord(t.position)} · ${t.pts} pts</strong></div><div>W-D-L<strong>${t.w}-${t.d}-${t.l}</strong></div>
+    <div>Goals<strong>${t.gf}-${t.ga}</strong></div><div>xG difference<strong>${t.metrics.xg_diff_pg?.text ?? "-"}</strong></div>
+    <div>Home / away pts per match<strong>${t.home_ppg ?? "-"} / ${t.away_ppg ?? "-"}</strong></div><div>Form<strong>${formBadges(t.form)}</strong></div></div>
+    <div class="best"><b>Top player:</b> ${t.top_rated ? esc(t.top_rated.name) + " (match rating " + t.top_rated.rating.toFixed(2) + ")" : "-"}</div>
+    <h3 style="margin-top:14px">Key players</h3><div class="keyp">${t.key_players.map(player).filter(Boolean).map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.role_name || "")}</small></div><b>${p.score}</b></div>`).join("")}</div></div>`;
+  $("tcards").innerHTML = tcard(A, "a") + tcard(B, "b");
+  const label = Object.fromEntries(m.team_metrics.map(k => [k.key, k]));
+  const w = r => r == null ? 0 : Math.round((n - r) / (n - 1) * 92 + 8);
+  const xgNote = m.teams.some(t => t.xg_matches < t.played) ? " xG is missing for some matches." : "";
+  $("trows").innerHTML = `<p class="eyebrow">Side by side</p><h2>${esc(A.name)} vs ${esc(B.name)}</h2><p class="lead">Per match over the league season, unless marked. Bar length = rank in the league (longer = better); rank 1 = best.${xgNote}</p>`
+    + bflyHead(A.name, B.name, "Measure")
+    + TBLOCKS.map(bl => `<div class="grp">${esc(bl.name)}</div>` + bfly(bl.keys.filter(k => A.metrics[k] && B.metrics[k]).map(k => {
+        const x = A.metrics[k], y = B.metrics[k], d = label[k];
+        return {label: d.label, sub: TSUB[k] || (bl.ctx ? "" : d.higher_is_better ? "more = better" : "fewer = better"), at: x.text, ar: `${ord(x.rank)} of ${n}`, aw: w(x.rank), bt: y.text, br: `${ord(y.rank)} of ${n}`, bw: w(y.rank)};
+      }), bl.ctx)).join("");
+  drawTeamScatter();
+}
+function drawTeamScatter() {
+  if (!S.ta || !S.tb) return;
+  const v = TVIEWS.find(x => x.id === S.tview);
+  $("tview-h").textContent = v.h; $("tview-l").textContent = v.lead + " Click a club for details.";
+  scatter("tscat", S.meta.teams.map(t => ({key: `t${t.id}`, name: t.name, x: t.metrics[v.x]?.value, y: t.metrics[v.y]?.value, img: S.meta.logos[t.id],
+    hl: t.id === S.ta.id ? "a" : t.id === S.tb.id ? "b" : null, color: t.id === S.ta.id || t.id === S.tb.id ? t.color : null})),
+    {xl: v.xl, yl: v.yl, invertY: v.id !== "style", best: v.best});
+}
+
+/* ---------- Players ---------- */
+function labelsFor(g) {
+  const out = {};
+  g.views.forEach(v => { out[v.x] = v.xl; out[v.y] = v.yl; });
+  g.skills.forEach(s => { out[s.key] = s.label; });
+  g.context.forEach(s => { out[s.key] = s.label; });
+  return out;
+}
+const valueOf = (p, k) => p.v?.[k] ?? p.skills[k]?.value ?? p.context?.[k]?.value ?? null;
+function currentView(g) {
+  const id = S.pview[g.code] || g.views[0].id;
+  if (id === "custom") { const L = labelsFor(g); return {id, name: "Custom", x: S.cx, y: S.cy, xl: L[S.cx], yl: L[S.cy], note: "Your own choice of axes"}; }
+  return g.views.find(v => v.id === id) || g.views[0];
+}
+function renderPlayers() {
+  const g = group(S.pos), list = inPool(S.pos, true), L = labelsFor(g);
+  $("ptabs").innerHTML = S.meta.positions.map(p => `<button type="button" data-p="${esc(p.code)}" aria-pressed="${p.code === S.pos}">${esc(p.name)}</button>`).join("");
+  const vid = S.pview[g.code] || g.views[0].id;
+  $("pviews").innerHTML = g.views.map(v => `<button type="button" data-pv="${esc(v.id)}" aria-pressed="${v.id === vid}">${esc(v.name)}</button>`).join("") + `<button type="button" data-pv="custom" aria-pressed="${vid === "custom"}">Custom</button>`;
+  $("custom").hidden = vid !== "custom";
+  if (vid === "custom") { $("filters").hidden = false; $("fbtn").setAttribute("aria-expanded", "true"); }
+  if (!S.cx || !L[S.cx]) { S.cx = g.views[0].x; S.cy = g.views[0].y; }
+  const opts = Object.entries(L).map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("");
+  $("cx").innerHTML = opts; $("cy").innerHTML = opts; $("cx").value = S.cx; $("cy").value = S.cy;
+  $("hclub").innerHTML = `<option value="0">None</option>` + S.meta.teams.slice().sort((x, y) => x.name.localeCompare(y.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  $("hclub").value = S.hclub;
+  const best = ranked(S.pos);
+  $("ph").textContent = best.length ? `${best[0].name} leads the ${g.name.toLowerCase()} with ${best[0].score}/100` : g.name;
+  $("plead").textContent = `All ${g.size} ${g.name.toLowerCase()} with ${S.meta.pool_min_minutes}+ minutes (${progress()}). Click a dot for details.`;
+  const kf = g.key_figure, kl = g.code === "M" ? "Ball / back" : (g.key_label || "");
+  const kv = p => g.code === "M" ? `${p.offensive ?? "-"} / ${p.defensive ?? "-"}` : (p.skills[kf]?.text ?? p.context?.[kf]?.text ?? (p.v?.[kf] != null ? (+p.v[kf]).toFixed(2) : "-"));
+  $("ptop").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="hide-s">Age</th><th>Min.</th><th>${esc(kl)}</th><th>Score</th></tr></thead><tbody>`
+    + best.slice(0, 10).map((p, i) => `<tr class="${S.hclub && p.team_id === S.hclub ? "club-selected" : ""}" style="--team-color:${esc(team(S.hclub)?.color || "transparent")}" ${tipAttr("p" + p.id)}><td>${i + 1}</td><td><span class="tm">${logo(p.team_id)}${esc(p.name)}</span></td><td class="hide-s">${p.age ?? "-"}</td><td>${p.minutes}</td><td>${esc(kv(p))}</td><td><b>${p.score}</b></td></tr>`).join("") + "</tbody>";
+  const inForm = list.filter(p => p.form5 && p.form5.n >= 3).sort((x, y) => y.form5.rating - x.form5.rating).slice(0, 5);
+  $("pform").innerHTML = inForm.map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.team)} · ${p.form5.n} matches</small></div><b>${p.form5.rating.toFixed(2)}</b></div>`).join("") || `<p class="lead">No figures yet.</p>`;
+  const young = best.filter(p => p.age != null && p.age <= 22).slice(0, 5);
+  $("pyoung").innerHTML = young.map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.team)} · ${p.age} yrs · best: ${esc(bestText(p))}</small></div><b>${p.score}</b></div>`).join("") || `<p class="lead">No player of 22 or younger with ${S.meta.min_minutes}+ minutes yet.</p>`;
+  drawPlayerScatter();
+}
+function drawPlayerScatter() {
+  const g = group(S.pos), v = currentView(g), list = inPool(S.pos, true), top3 = new Set(ranked(S.pos).slice(0, 3).map(p => p.id));
+  const selectedColor = team(S.hclub)?.color;
+  if (selectedColor) $("v-players").style.setProperty("--club", selectedColor);
+  else $("v-players").style.removeProperty("--club");
+  const clubTop = new Set(S.hclub ? list.filter(p => p.team_id === S.hclub).sort((x, y) => y.score - x.score).slice(0, 3).map(p => p.id) : []);
+  $("pv-eyebrow").textContent = `${g.name} · ${v.name}`;
+  $("pnote").textContent = v.note || "";
+  const items = list.map(p => ({key: `p${p.id}`, name: p.name, x: valueOf(p, v.x), y: valueOf(p, v.y), hollow: p.minutes < S.meta.min_minutes,
+    hl: p.id === S.found ? "a" : null, top: top3.has(p.id), club: S.hclub && p.team_id === S.hclub, color: S.hclub && p.team_id === S.hclub ? selectedColor : null,
+    label: top3.has(p.id) || p.id === S.found || clubTop.has(p.id) ? p.name : ""}));
+  scatter("pscat", items, {xl: v.xl, yl: v.yl, zero: g.code === "ST" && v.id === "main", diagonals: g.code === "ST" && v.id === "main" ? [0.1, 0.2, 0.3] : null, best: v.id === "workload" ? "" : undefined});
+  const present = items.filter(i => i.x != null && i.y != null);
+  const leg = [`<span><i class="dot" style="background:var(--navy);box-shadow:0 0 0 2px var(--gold)"></i>Top 3 in the score</span>`];
+  if (S.hclub) leg.push(`<span><i class="dot" style="background:var(--club)"></i>${esc(team(S.hclub)?.name)} (top 3 named)</span>`);
+  if (present.some(i => i.hl)) leg.push(`<span><i class="dot" style="background:var(--a)"></i>Searched player</span>`);
+  if (present.some(i => i.hollow)) leg.push(`<span><i class="dot" style="border:2px solid var(--dot);background:var(--bg)"></i>Under ${S.meta.min_minutes} minutes (indicative)</span>`);
+  leg.push(`<span><i class="dot" style="background:var(--dot)"></i>Other ${esc(g.name.toLowerCase())}</span><span>Dashed lines = league middle</span>`);
+  $("plegend").innerHTML = leg.join("");
+}
+
+/* ---------- Player vs player ---------- */
+function pcard(p) {
+  const g = group(p.pos);
+  const mid = p.pos === "M" && p.offensive != null ? `<div>With the ball<strong>${p.offensive}</strong></div><div>Winning it back<strong>${p.defensive}</strong></div>` : "";
+  const inv = (p.pos === "W" || p.pos === "ST") && p.involvement != null ? `<div>Goal involvement<strong>${p.involvement}%</strong></div>` : "";
+  const few = p.minutes < S.meta.min_minutes ? `<div class="warn">Only ${p.minutes} minutes: an indication, not a verdict.</div>` : "";
+  return `<div class="who">${logo(p.team_id)}<div><div class="name">${esc(p.name)}</div><div class="club">${esc(p.team)}${p.age ? " · " + p.age + " years" : ""}</div></div></div>
+    <div class="score"><b>${p.score ?? "-"}</b><span>/100 ${esc(g.score_name)} · ${ord(p.score_rank)} of ${g.size}</span></div>
+    <div class="facts"><div>Minutes<strong>${p.minutes}</strong></div><div>Share of club minutes<strong>${p.minutes_share ?? "-"}%</strong></div>
+    <div>Matches / starts<strong>${p.matches ?? "-"} / ${p.starts ?? "-"}</strong></div><div>Goals + assists<strong>${p.goals} + ${p.assists}</strong></div>
+    <div>Match rating<strong>${p.rating != null ? p.rating.toFixed(2) : "-"}</strong></div>${inv}${mid}</div>
+    <div class="best"><b>Best skill:</b> ${esc(bestText(p))}</div>${few}`;
+}
+function similar(p) {
+  const g = group(p.pos);
+  return S.players.filter(q => q.pos === p.pos && q.id !== p.id && q.minutes >= S.meta.min_minutes).map(q => {
+    let d = 0, n = 0;
+    g.skills.forEach(s => { const x = p.skills[s.key]?.score, y = q.skills[s.key]?.score; if (x != null && y != null) { d += Math.abs(x - y); n++; } });
+    return {q, sim: n ? 100 - d / n : 0};
+  }).sort((x, y) => y.sim - x.sim).slice(0, 5);
+}
+function compareHeading(A, B) {
+  const g = group(A.pos);
+  const [hi, lo] = A.score >= B.score ? [A, B] : [B, A];
+  const head = A.score === B.score ? `Level at ${A.score}` : `${hi.name} scores higher (${hi.score} vs ${lo.score})`;
+  if (A.pos === "M" && A.offensive != null && B.offensive != null) {
+    const ball = A.offensive >= B.offensive ? A : B, back = A.defensive >= B.defensive ? A : B;
+    return ball === back ? `${head}: stronger both with the ball and winning it back` : `${head}: ${ball.name} stronger with the ball, ${back.name} stronger winning it back`;
+  }
+  const gap = (x, y) => g.skills.map(s => ({s, d: (x.skills[s.key]?.score ?? 0) - (y.skills[s.key]?.score ?? 0)})).sort((p, q) => q.d - p.d)[0];
+  const ga = gap(A, B), gb = gap(B, A);
+  const part = (p, x) => x && x.d > 5 ? `${p.name} stronger in ${x.s.label.toLowerCase()}` : "";
+  const parts = [part(A, ga), part(B, gb)].filter(Boolean);
+  return parts.length ? `${head}: ${parts.join(", ")}` : head;
+}
+function drawRadar() {
+  const box = $("fig"), svg = box.querySelector("svg"), W = box.clientWidth, H = box.clientHeight;
+  if (!W || !S.a) return;
+  const g = group(S.pos), n = g.skills.length, mx = W < 420 ? 64 : 96;
+  const R = Math.max(40, Math.min((W - 2 * mx) / 2, (H - 68) / 2)), cx = W / 2, cy = H / 2;
+  const ang = i => -Math.PI / 2 + i * 2 * Math.PI / n;
+  const pt = (i, v) => [cx + Math.cos(ang(i)) * R * v / 100, cy + Math.sin(ang(i)) * R * v / 100];
+  const ring = v => g.skills.map((_, i) => pt(i, v).join(",")).join(" ");
+  const poly = (vals, col, dash) => { const q = vals.map((v, i) => pt(i, v ?? 0));
+    return `<polygon points="${q.map(z => z.join(",")).join(" ")}" fill="${col}" fill-opacity="${dash ? .08 : .16}" stroke="${col}" stroke-width="${dash ? 1.5 : 2.5}" ${dash ? 'stroke-dasharray="5 4"' : ""} stroke-linejoin="round"/>` + (dash ? "" : q.map(z => `<circle cx="${z[0]}" cy="${z[1]}" r="3.5" fill="${col}"/>`).join("")); };
+  let s = [25, 75, 100].map(v => `<polygon points="${ring(v)}" fill="none" stroke="var(--line)"/>`).join("") + `<polygon points="${ring(50)}" fill="none" stroke="var(--muted)" stroke-dasharray="4 4"/>`
+    + g.skills.map((_, i) => { const [x, y] = pt(i, 100); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`; }).join("");
+  if (S.top10) s += poly(g.skills.map(k => g.top10[k.key]), color("--muted") || "#4f586b", true);
+  s += poly(g.skills.map(k => S.b.skills[k.key]?.score), color("--b") || "#e0570b") + poly(g.skills.map(k => S.a.skills[k.key]?.score), color("--a") || "#2563eb");
+  s += g.skills.map((k, i) => { const a = ang(i), x = cx + Math.cos(a) * (R + 12), y = cy + Math.sin(a) * (R + 12);
+    const anchor = Math.cos(a) > .3 ? "start" : Math.cos(a) < -.3 ? "end" : "middle", dy = Math.sin(a) > .3 ? 12 : Math.sin(a) < -.3 ? -4 : 4;
+    const t = W < 420 ? k.label.replace(" /90", "").replace("Goals + assists", "G+A").replace("Match rating", "Rating") : k.label;
+    return `<text x="${x}" y="${y + dy}" text-anchor="${anchor}">${esc(t)}</text>`; }).join("");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  $("rlegend").innerHTML = `<span><span class="badge ba">A</span>${esc(S.a.name)}</span><span><span class="badge bb">B</span>${esc(S.b.name)}</span>${S.top10 ? `<span>Grey dashed = top 10% of the position</span>` : ""}`;
+}
+function renderCompare() {
+  const g = group(S.pos);
+  $("ctabs").innerHTML = S.meta.positions.map(p => `<button type="button" data-c="${esc(p.code)}" aria-pressed="${p.code === S.pos}">${esc(p.name)}</button>`).join("");
+  $("pa").placeholder = `Change player A (now ${S.a.name})`; $("pb").placeholder = `Change player B (now ${S.b.name})`;
+  $("ca").innerHTML = pcard(S.a); $("cb").innerHTML = pcard(S.b);
+  $("similar").innerHTML = `<h3 style="margin-top:20px">Most similar to ${esc(S.a.name)}</h3><div class="list">` + similar(S.a).map(({q, sim}) =>
+    `<div class="yp" data-sim="${q.id}" tabindex="0" role="button" title="Compare as player B">${logo(q.team_id)}<div>${esc(q.name)}<small>${esc(q.team)} · score ${q.score}</small></div><b>${Math.round(sim)}%</b></div>`).join("") + `</div><p class="note">Click to load as player B. Similar = 100 minus the average difference in skill scores.</p>`;
+  $("finding").textContent = compareHeading(S.a, S.b);
+  $("figsub").textContent = `The skills that count in the ${g.score_name}, out of 100 against all ${g.size} ${g.name.toLowerCase()}. Dashed ring = league middle`;
+  const rk = v => v && v.rank ? `${ord(v.rank)} of ${v.of}` : "-";
+  const rows = g.skills.map(k => { const x = S.a.skills[k.key] || {}, y = S.b.skills[k.key] || {};
+    const sub = [k.weight === 2 ? "counts double" : k.weight === .5 ? "counts half" : "", k.adjusted ? "possession-adjusted in the score" : "", `middle ${k.median_text}`].filter(Boolean).join(" · ");
+    return {label: k.label, sub, at: x.text ?? "-", ar: rk(x), aw: x.score ?? 0, bt: y.text ?? "-", br: rk(y), bw: y.score ?? 0}; });
+  const rankBar = v => v.rank && v.of > 1 ? Math.round((v.of - v.rank) / (v.of - 1) * 100) : 0;
+  const ctx = g.context.map(k => { const x = S.a.context?.[k.key] || {}, y = S.b.context?.[k.key] || {};
+    return {label: k.label, sub: k.higher_is_better ? "" : "fewer = better", at: x.text ?? "-", ar: rk(x), aw: rankBar(x), bt: y.text ?? "-", br: rk(y), bw: rankBar(y)}; });
+  $("rows").innerHTML = bflyHead(S.a.name, S.b.name, "Skill") + `<div class="grp">In the score</div>` + bfly(rows, false)
+    + (ctx.length ? `<div class="grp">Context (shown, not in the score; bars show rank percentile)</div>` + bfly(ctx, true) : "");
+  drawRadar();
+}
+
+/* ---------- routing: each view is a step in the browser history ---------- */
+function hashFor() {
+  if (S.view === "compare") return `compare-${S.a.id}-vs-${S.b.id}`;
+  if (S.view === "teams") return S.ta && S.tb ? `teams-${S.ta.id}-vs-${S.tb.id}` : S.ta || S.tb ? `teams-${(S.ta || S.tb).id}` : "teams";
+  if (S.view === "players") return `players-${S.pos}`;
+  return "league";
+}
+function render() {
+  document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-current", b.dataset.view === S.view));
+  ["league", "teams", "players", "compare"].forEach(v => { $("v-" + v).hidden = v !== S.view; });
+  if (S.view === "league") renderLeague();
+  if (S.view === "teams") renderTeams();
+  if (S.view === "players") renderPlayers();
+  if (S.view === "compare") renderCompare();
+  try { history.replaceState(null, "", "#" + hashFor()); } catch (e) {}
+}
+function go(view) {
+  tip.hidden = true;
+  if (S.view !== view) { try { history.pushState(null, "", "#" + view); } catch (e) {} }
+  S.view = view; render(); scrollTo({top: 0});
+}
+function syncPos(code) {   // one position choice for Players and Player vs player
+  if (S.pos === code && S.a && S.a.pos === code) return;
+  S.pos = code; const r = ranked(code); S.a = r[0]; S.b = r[1]; S.found = null;
+}
+function fromHash() {
+  const h = location.hash.slice(1);
+  let m;
+  if ((m = h.match(/^(?:compare-|p)(\d+)-vs-(\d+)$/))) { const a = player(+m[1]), b = player(+m[2]);
+    if (a && b && a.pos === b.pos) { S.a = a; S.b = b; S.pos = a.pos; if (a.minutes < S.meta.min_minutes || b.minutes < S.meta.min_minutes) { S.all = true; $("all").checked = true; } S.view = "compare"; return; } }
+  if ((m = h.match(/^teams-(\d+)-vs-(\d+)$/)) && team(+m[1]) && team(+m[2])) { S.ta = team(+m[1]); S.tb = team(+m[2]); S.view = "teams"; return; }
+  if ((m = h.match(/^teams-(\d+)$/)) && team(+m[1])) { S.ta = team(+m[1]); S.view = "teams"; return; }
+  if ((m = h.match(/^players-([A-Z]+)$/)) && group(m[1])) { syncPos(m[1]); S.view = "players"; return; }
+  if (["league", "teams", "players", "compare"].includes(h)) S.view = h;
+}
+
+async function start() {
+  try {
+    const [meta, players] = await Promise.all([fetch("data/meta.json").then(r => r.json()), fetch("data/players.json").then(r => r.json())]);
+    S.meta = meta; S.players = players;
+  } catch (e) { $("sub").textContent = "The data could not be loaded. Please reload the page."; $("loading").hidden = true; return; }
+  $("loading").hidden = true;
+  const m = S.meta;
+  S.ta = team(1393) || null;
+  S.tb = team(569) || null;
+  $("title").textContent = m.league;
+  $("sub").textContent = `Season ${m.season} · ${progress()} · updated ${m.date}`;
+  $("about").innerHTML = `<p><strong>How to read it.</strong> Players are compared with all players in their position group in the ${esc(m.league)}: a score of 80 means better than 80% of the players with ${m.min_minutes}+ minutes (for fouls, cards and goals conceded, fewer is better). The position score is a weighted average of its skills (core skills count double, minor ones half); tackles, interceptions, blocks and passes are adjusted for possession in the score, while all figures shown are the real ones. Players with ${m.pool_min_minutes} to ${m.min_minutes - 1} minutes are scored against the same bar but marked as indicative. Club figures are per match; rank 1 = best in the league.</p>
+    <p>Data: API-Football, updated ${esc(m.date)}. Match rating = API-Football's own match rating. Positions come from the line-ups. Not included: expected goals per player, distance run, sprints and market values. An independent analysis by ${esc(m.author)}, not affiliated with the league or its clubs.</p>`;
+  const a = player(78), b = player(88);   // opening example: Vanaken vs Schrijvers
+  if (a && b && a.pos === b.pos) { S.a = a; S.b = b; S.pos = a.pos; } else { syncPos("M"); }
+  fromHash();
+  let seen = false; try { seen = localStorage.getItem("oa-dossier-hint") === "1"; } catch (e) {}
+  $("hintbox").hidden = seen;
+  render();
+  const redraw = () => { if (S.view === "league") drawRace(); if (S.view === "teams") drawTeamScatter(); if (S.view === "players") drawPlayerScatter(); if (S.view === "compare") drawRadar(); };
+  ["race", "tscat", "pscat", "fig"].forEach(id => new ResizeObserver(redraw).observe($(id)));
+  searchBox($("gq"), $("gres"), q => [...S.meta.teams.filter(t => norm(t.name).includes(q)).map(t => ({kind: "t", id: t.id, label: t.name, sub: `Club · ${ord(t.position)}`, img: logo(t.id)})), ...playerItems()(q)],
+    it => openPanel(it.kind + it.id));
+  searchBox($("pa"), $("pares"), playerItems(p => p.pos === S.pos && (S.all || p.minutes >= S.meta.min_minutes)), it => { S.a = player(it.id); render(); });
+  searchBox($("pb"), $("pbres"), playerItems(p => p.pos === S.pos && (S.all || p.minutes >= S.meta.min_minutes)), it => { S.b = player(it.id); render(); });
+}
+
+$("nav").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) go(b.dataset.view); });
+$("hintok").addEventListener("click", () => { $("hintbox").hidden = true; try { localStorage.setItem("oa-dossier-hint", "1"); } catch (e) {} });
+$("tviews").addEventListener("click", e => { const b = e.target.closest("button[data-tv]"); if (b) { S.tview = b.dataset.tv; render(); } });
+$("ptabs").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (b) { syncPos(b.dataset.p); render(); } });
+$("pviews").addEventListener("click", e => { const b = e.target.closest("button[data-pv]"); if (b) { S.pview[S.pos] = b.dataset.pv; render(); } });
+$("fbtn").addEventListener("click", () => { const open = $("filters").hidden; $("filters").hidden = !open; $("fbtn").setAttribute("aria-expanded", String(open)); });
+$("cx").addEventListener("change", e => { S.cx = e.target.value; drawPlayerScatter(); });
+$("cy").addEventListener("change", e => { S.cy = e.target.value; drawPlayerScatter(); });
+$("hclub").addEventListener("change", e => { S.hclub = +e.target.value; drawPlayerScatter(); });
+$("ctabs").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) { syncPos(b.dataset.c); render(); } });
+$("all").addEventListener("change", e => { S.all = e.target.checked; render(); });
+$("top10").addEventListener("change", e => { S.top10 = e.target.checked; drawRadar(); });
+$("ta").addEventListener("change", e => { S.ta = e.target.value ? team(+e.target.value) : null; render(); });
+$("tb").addEventListener("change", e => { S.tb = e.target.value ? team(+e.target.value) : null; render(); });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-sim]")) { e.preventDefault(); S.b = player(+e.target.dataset.sim); render(); } });
+addEventListener("popstate", () => { if (S.meta) { closePanel(); fromHash(); render(); } });
+start();
+}
+</script>
