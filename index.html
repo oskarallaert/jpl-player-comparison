@@ -116,23 +116,28 @@ select{font:16px Inter,sans-serif;color:var(--ink);background:var(--soft);border
 .figbox>h2,.figbox>p.lead{text-align:center}
 .rlegend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:4px}
 .toggle{display:flex;justify-content:center;margin-top:6px}
-.row{display:grid;grid-template-columns:6.2em minmax(0,1fr) minmax(8.5em,12em) minmax(0,1fr) 6.2em;gap:10px;align-items:center;padding-block:8px;border-top:1px solid var(--line)}
-.row.head{font-size:13px;font-weight:600;color:var(--muted);border-top:0}
+.bfly-head,.bfly-row{display:grid;grid-template-columns:minmax(9em,.8fr) minmax(0,1.5fr);gap:14px;align-items:center}
+.bfly-head{padding:8px 0;color:var(--muted);font-size:13px;font-weight:600}
+.bfly-legend{display:flex;flex-wrap:wrap;gap:8px 18px}
+.bfly-legend span{display:inline-flex;align-items:center}
+.bfly-legend .series-a{color:var(--a-text,var(--a))}.bfly-legend .series-b{color:var(--b-text,var(--b))}
+.bfly-row{padding:12px 0;border-top:1px solid var(--line)}
 .grp{font:600 15px Inter,sans-serif;margin:20px 0 2px;padding-bottom:4px}
-.val{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.bfly-label{font-size:14px;font-weight:600}
+.bfly-label small{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.bfly-bars{display:grid;gap:7px}
+.bfly-line{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:10px;align-items:center}
+.val{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap;text-align:right}
 .val small{display:block;color:var(--muted);font-size:13px}
-.va{text-align:right}.win{font-weight:700}
-.val.va.win{color:var(--a)}.val:not(.va).win{color:var(--b)}
-.sk{text-align:center;font-size:14px;font-weight:600}
-.sk small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.val.win{font-weight:700}
+.val.a.win{color:var(--a)}.val.b.win{color:var(--b)}
 .track{height:14px;background:var(--soft);border-radius:3px;display:flex;position:relative}
-.track.l{justify-content:flex-end}
 .track i{display:block;height:100%;border-radius:3px}
 .track i.better{box-shadow:inset 0 0 0 1.5px var(--bg)}
-.track.l i{background:var(--a)}.track.r i{background:var(--b)}
+.track.a i{background:var(--a)}.track.b i{background:var(--b)}
 .ctx .val{color:var(--muted)}
 .track::after{content:"";position:absolute;top:-3px;bottom:-3px;border-left:1px dashed var(--muted)}
-.track.l::after{right:50%}.track.r::after{left:50%}
+.track::after{left:50%}
 .controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
 .filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
 .filters label,.axis-controls label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
@@ -141,6 +146,11 @@ select{font:16px Inter,sans-serif;color:var(--ink);background:var(--soft);border
 .check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--band)}
 .list{display:grid;gap:8px}
+#similar{margin-top:22px}
+.similar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.similar-side{min-width:0}
+.similar-side h3{margin:0 0 10px}
+#similar>.note{margin-top:12px}
 .yp{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer;background:var(--bg)}
 .yp:hover{border-color:var(--muted)}
 .yp img{width:26px;height:26px;object-fit:contain}
@@ -168,18 +178,11 @@ footer{border-top:1px solid var(--line);padding-block:22px 34px;color:var(--mute
 footer p{margin:0 0 8px;max-width:84ch}
 footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--muted)}
 @media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}.duel{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"fig fig" "a b"}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.duel{grid-template-columns:minmax(0,1fr);grid-template-areas:"fig" "a" "b";gap:18px}.tcards{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:4.4em minmax(0,1fr) 7.4em minmax(0,1fr) 4.4em;gap:6px}.val,.sk{font-size:13px}table{font-size:13px}th,td{padding:6px 4px}.hide-s{display:none}.chip b{font-size:13px}.chip img{width:24px;height:24px}.search{width:100%}}
+@media(max-width:600px){.duel{grid-template-columns:minmax(0,1fr);grid-template-areas:"fig" "a" "b";gap:18px}.tcards{grid-template-columns:minmax(0,1fr)}.val{font-size:13px}table{font-size:13px}th,td{padding:6px 4px}.hide-s{display:none}.chip b{font-size:13px}.chip img{width:24px;height:24px}.search{width:100%}}
 @media(max-width:600px){
-  #trows .row:not(.head){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"label label" "left-value right-value" "left-track right-track";gap:6px 12px}
-  #trows .row:not(.head) .sk{grid-area:label}
-  #trows .row:not(.head) .val.va{grid-area:left-value;text-align:left}
-  #trows .row:not(.head) .track.l{grid-area:left-track}
-  #trows .row:not(.head) .track.r{grid-area:right-track}
-  #trows .row:not(.head) .val:not(.va){grid-area:right-value;text-align:right}
-  #trows .row.head{grid-template-columns:minmax(0,1fr) 6em minmax(0,1fr);gap:8px}
-  #trows .row.head>span:nth-child(2),#trows .row.head>span:nth-child(4){display:none}
-  #trows .row.head>span:first-child{text-align:left}
-  #trows .row.head>span:last-child{text-align:right}
+  .bfly-head,.bfly-row{grid-template-columns:minmax(0,1fr);gap:8px}
+  .bfly-line{grid-template-columns:5.2em minmax(0,1fr);gap:8px}
+  .similar-grid{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 
@@ -217,8 +220,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
         <div class="legend" id="zones"></div>
       </div>
       <div>
-        <p class="eyebrow">Team of the season so far</p>
-        <h2>The best 4-3-3</h2>
+        <h2>Team of the season so far</h2>
         <p class="lead" id="xi-lead">&nbsp;</p>
         <div class="pitch" id="pitch"></div>
       </div>
@@ -283,11 +285,11 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
         <div class="fig" id="fig"><svg></svg></div>
         <div class="rlegend" id="rlegend"></div>
         <div class="toggle"><label class="check"><input type="checkbox" id="top10"> Show the top 10% of the position (grey)</label></div>
-        <div id="similar"></div>
       </div>
       <div class="card b"><label class="pick" for="pb"><span class="badge bb">B</span>Player B</label><div class="search"><input type="search" id="pb" autocomplete="off" placeholder="Type a name or club"><div class="results" id="pbres" hidden></div></div><div id="cb"></div></div>
     </div>
-    <div class="block"><p class="eyebrow">Skill by skill</p><h2>Where the difference is</h2><p class="lead">Real figure and rank next to each bar. For skills in the score, bars show the score out of 100; context bars show rank percentile. The dashed line marks the league middle. Scores are calculated separately for each position.</p><div id="rows"></div></div>
+    <div id="similar"></div>
+    <div class="block"><p class="eyebrow">Skill by skill</p><h2>Where the difference is</h2><p class="lead">Real figure and rank next to each bar. A and B bars share the same left baseline. For skills in the score, bars show the score out of 100; context bars show rank percentile. The dashed line marks the league middle. Scores are calculated separately for each position.</p><div id="rows"></div></div>
   </div></section>
 </main>
 
@@ -360,7 +362,12 @@ document.addEventListener("pointermove", e => {
 });
 document.addEventListener("click", e => {
   const sim = e.target.closest?.("[data-sim]");
-  if (sim) { S.b = player(+sim.dataset.sim); render(); return; }
+  if (sim) {
+    const p = player(+sim.dataset.sim), target = sim.dataset.simTarget;
+    if (p && target === "a") { S.a = p; render(); }
+    else if (p && target === "b") { S.b = p; render(); }
+    return;
+  }
   const act = e.target.closest?.("#panel [data-act]");
   if (act) { doAct(act.dataset.act, +act.dataset.id); return; }
   if (e.target.closest?.("#panel .close") || e.target === $("shade")) { closePanel(); return; }
@@ -472,13 +479,13 @@ function scatter(boxId, items, o) {
   svg.innerHTML = s;
 }
 
-/* ---------- butterfly rows (A left, B right) ---------- */
-const bflyHead = (aName, bName, title) => `<div class="row head"><span class="va" style="color:var(--a-text,var(--a))"><span class="badge ba">A</span>${esc(aName)}</span><span></span><span class="sk">${esc(title)}</span><span></span><span style="color:var(--b-text,var(--b))"><span class="badge bb">B</span>${esc(bName)}</span></div>`;
+/* ---------- grouped comparison bars ---------- */
+const bflyHead = (aName, bName, title) => `<div class="bfly-head"><span>${esc(title)}</span><div class="bfly-legend"><span class="series-a"><span class="badge ba">A</span>${esc(aName)}</span><span class="series-b"><span class="badge bb">B</span>${esc(bName)}</span></div></div>`;
 const bfly = (rows, ctx) => rows.map(r => {
   const aWins = !ctx && r.aw > r.bw, bWins = !ctx && r.bw > r.aw;
-  return `<div class="row${ctx ? " ctx" : ""}"><span class="val va ${aWins ? "win" : ""}">${esc(r.at)}<small>${esc(r.ar)}</small></span>
-  <span class="track l"><i class="${aWins ? "better" : ""}" style="width:${r.aw}%"></i></span><span class="sk">${esc(r.label)}<small>${esc(r.sub)}</small></span>
-  <span class="track r"><i class="${bWins ? "better" : ""}" style="width:${r.bw}%"></i></span><span class="val ${bWins ? "win" : ""}">${esc(r.bt)}<small>${esc(r.br)}</small></span></div>`;
+  return `<div class="bfly-row${ctx ? " ctx" : ""}"><span class="bfly-label">${esc(r.label)}<small>${esc(r.sub)}</small></span>
+    <div class="bfly-bars"><div class="bfly-line"><span class="val a ${aWins ? "win" : ""}">${esc(r.at)}<small>${esc(r.ar)}</small></span><span class="track a"><i class="${aWins ? "better" : ""}" style="width:${r.aw}%"></i></span></div>
+    <div class="bfly-line"><span class="val b ${bWins ? "win" : ""}">${esc(r.bt)}<small>${esc(r.br)}</small></span><span class="track b"><i class="${bWins ? "better" : ""}" style="width:${r.bw}%"></i></span></div></div></div>`;
 }).join("");
 
 /* ---------- League ---------- */
@@ -499,7 +506,8 @@ function drawRace() {
   s += order.map(t => {
     const pts = t.race.map((v, i) => `${X(i + 1)},${Y(v)}`).join(" "), h = hl(t);
     const marked = Boolean(h || named.has(t.id)), col = marked ? clubColor(t, Boolean(h)) || `var(--${h || "navy"})` : "var(--dot)";
-    const halo = marked ? `<polyline points="${pts}" fill="none" stroke="${h && t.id === 1393 ? "var(--ink)" : "var(--bg)"}" stroke-width="7"/>` : "";
+    const haloWidth = h && t.id === 1393 ? 4 : 7;
+    const halo = marked ? `<polyline points="${pts}" fill="none" stroke="${h && t.id === 1393 ? "var(--ink)" : "var(--bg)"}" stroke-width="${haloWidth}"/>` : "";
     return `<g ${tipAttr("t" + t.id)} aria-label="${esc(t.name)}"><polyline points="${pts}" fill="none" stroke="transparent" stroke-width="12"/>${halo}<polyline points="${pts}" fill="none" stroke="${esc(col)}" stroke-width="${h ? 3 : marked ? 2 : 1.2}" stroke-opacity="${marked ? 1 : .6}"/></g>`;
   }).join("");
   s += labels.map(({t, y}) => {
@@ -598,7 +606,7 @@ function renderTeams() {
   const label = Object.fromEntries(m.team_metrics.map(k => [k.key, k]));
   const w = r => r == null ? 0 : Math.round((n - r) / (n - 1) * 92 + 8);
   const xgNote = m.teams.some(t => t.xg_matches < t.played) ? " xG is missing for some matches." : "";
-  $("trows").innerHTML = `<p class="eyebrow">Side by side</p><h2>${esc(A.name)} vs ${esc(B.name)}</h2><p class="lead">Per match over the league season, unless marked. Bar length = rank in the league (longer = better); rank 1 = best.${xgNote}</p>`
+  $("trows").innerHTML = `<p class="eyebrow">Side by side</p><h2>${esc(A.name)} vs ${esc(B.name)}</h2><p class="lead">Per match over the league season, unless marked. Bars share a left baseline; longer = better league rank (1 = best).${xgNote}</p>`
     + bflyHead(A.name, B.name, "Measure")
     + TBLOCKS.map(bl => `<div class="grp">${esc(bl.name)}</div>` + bfly(bl.keys.filter(k => A.metrics[k] && B.metrics[k]).map(k => {
         const x = A.metrics[k], y = B.metrics[k], d = label[k];
@@ -691,7 +699,7 @@ function pcard(p) {
 }
 function similar(p) {
   const g = group(p.pos);
-  return S.players.filter(q => q.pos === p.pos && q.id !== p.id && q.minutes >= S.meta.min_minutes).map(q => {
+  return S.players.filter(q => q.pos === p.pos && q.id !== p.id && q.id !== S.a.id && q.id !== S.b.id && q.minutes >= S.meta.min_minutes).map(q => {
     let d = 0, n = 0;
     g.skills.forEach(s => { const x = p.skills[s.key]?.score, y = q.skills[s.key]?.score; if (x != null && y != null) { d += Math.abs(x - y); n++; } });
     return {q, sim: n ? 100 - d / n : 0};
@@ -738,8 +746,9 @@ function renderCompare() {
   $("ctabs").innerHTML = S.meta.positions.map(p => `<button type="button" data-c="${esc(p.code)}" aria-pressed="${p.code === S.pos}">${esc(p.name)}</button>`).join("");
   $("pa").placeholder = `Change player A (now ${S.a.name})`; $("pb").placeholder = `Change player B (now ${S.b.name})`;
   $("ca").innerHTML = pcard(S.a); $("cb").innerHTML = pcard(S.b);
-  $("similar").innerHTML = `<h3 style="margin-top:20px">Most similar to ${esc(S.a.name)}</h3><div class="list">` + similar(S.a).map(({q, sim}) =>
-    `<div class="yp" data-sim="${q.id}" tabindex="0" role="button" title="Compare as player B">${logo(q.team_id)}<div>${esc(q.name)}<small>${esc(q.team)} · score ${q.score}</small></div><b>${Math.round(sim)}%</b></div>`).join("") + `</div><p class="note">Click to load as player B. Similar = 100 minus the average difference in skill scores.</p>`;
+  const similarSide = (p, source, target) => `<div class="similar-side"><h3>Most similar to Player ${source} · ${esc(p.name)}</h3><div class="list">` + similar(p).map(({q, sim}) =>
+    `<div class="yp" data-sim="${q.id}" data-sim-target="${target}" tabindex="0" role="button" title="Use as player ${target.toUpperCase()}">${logo(q.team_id)}<div>${esc(q.name)}<small>${esc(q.team)} · score ${q.score}</small></div><b>${Math.round(sim)}%</b></div>`).join("") + `</div></div>`;
+  $("similar").innerHTML = `<div class="similar-grid">${similarSide(S.a, "A", "b")}${similarSide(S.b, "B", "a")}</div><p class="note">Choose a suggestion to compare it against the other player. Similarity is 100 minus the average difference in skill scores.</p>`;
   $("finding").textContent = compareHeading(S.a, S.b);
   $("figsub").textContent = `The skills that count in the ${g.score_name}, out of 100 against all ${g.size} ${g.name.toLowerCase()}. Dashed ring = league middle`;
   const rk = v => v && v.rank ? `${ord(v.rank)} of ${v.of}` : "-";
@@ -832,7 +841,14 @@ $("all").addEventListener("change", e => { S.all = e.target.checked; render(); }
 $("top10").addEventListener("change", e => { S.top10 = e.target.checked; drawRadar(); });
 $("ta").addEventListener("change", e => { S.ta = e.target.value ? team(+e.target.value) : null; render(); });
 $("tb").addEventListener("change", e => { S.tb = e.target.value ? team(+e.target.value) : null; render(); });
-document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-sim]")) { e.preventDefault(); S.b = player(+e.target.dataset.sim); render(); } });
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-sim]")) {
+    e.preventDefault();
+    const p = player(+e.target.dataset.sim), target = e.target.dataset.simTarget;
+    if (p && target === "a") { S.a = p; render(); }
+    else if (p && target === "b") { S.b = p; render(); }
+  }
+});
 addEventListener("popstate", () => { if (S.meta) { closePanel(); fromHash(); render(); } });
 start();
 }
