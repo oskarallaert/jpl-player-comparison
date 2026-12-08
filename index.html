@@ -792,7 +792,8 @@ function fromHash() {
 
 async function start() {
   try {
-    const [meta, players] = await Promise.all([fetch("data/meta.json").then(r => r.json()), fetch("data/players.json").then(r => r.json())]);
+    const [meta, players] = await Promise.all([fetch("data/meta.json", {cache: "no-cache"}).then(r => r.json()),
+      fetch("data/players.json", {cache: "no-cache"}).then(r => r.json())]);
     S.meta = meta; S.players = players;
   } catch (e) { $("sub").textContent = "The data could not be loaded. Please reload the page."; $("loading").hidden = true; return; }
   $("loading").hidden = true;
