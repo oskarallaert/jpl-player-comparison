@@ -127,6 +127,11 @@ select{font:16px Inter,sans-serif;color:var(--ink);background:var(--soft);border
 .bfly-label small{display:block;color:var(--muted);font-size:13px;font-weight:400}
 .bfly-bars{display:grid;gap:7px}
 .bfly-line{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:10px;align-items:center}
+.bfly-bar-cell{display:grid;grid-template-columns:minmax(8em,.8fr) minmax(0,1.2fr);gap:8px;align-items:center;min-width:0}
+.bfly-player{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;font-size:12px;font-weight:600;white-space:nowrap}
+.bfly-player.a{color:var(--a-text,var(--a))}.bfly-player.b{color:var(--b-text,var(--b))}
+.bfly-player .badge{width:18px;height:18px;flex:none;margin:0;font-size:11px;vertical-align:0}
+.bfly-player-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .val{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap;text-align:right}
 .val small{display:block;color:var(--muted);font-size:13px}
 .val.win{font-weight:700}
@@ -185,6 +190,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
 @media(max-width:600px){
   .bfly-head,.bfly-row{grid-template-columns:minmax(0,1fr);gap:8px}
   .bfly-line{grid-template-columns:5.2em minmax(0,1fr);gap:8px}
+  .bfly-bar-cell{grid-template-columns:minmax(6.5em,.8fr) minmax(0,1.2fr);gap:6px}
   .similar-grid{grid-template-columns:minmax(0,1fr)}
 }
 </style>
@@ -483,14 +489,17 @@ function scatter(boxId, items, o) {
 
 /* ---------- grouped comparison bars ---------- */
 const bflyHead = (aName, bName, title) => `<div class="bfly-head"><span>${esc(title)}</span><div class="bfly-legend"><span class="series-a"><span class="badge ba">A</span>${esc(aName)}</span><span class="series-b"><span class="badge bb">B</span>${esc(bName)}</span></div></div>`;
-const bfly = (rows, ctx) => rows.map(r => {
+const bfly = (rows, ctx, playerNames = null) => rows.map(r => {
   const aWins = !ctx && !r.cardsA && r.aw > r.bw, bWins = !ctx && !r.cardsA && r.bw > r.aw;
   const cardTrack = (side, cards, width) => `<span class="track card-track ${side}" role="img" aria-label="${cards.yellow} yellow ${cards.yellow === 1 ? "card" : "cards"}, ${cards.red} red ${cards.red === 1 ? "card" : "cards"}"><i class="yellow" style="width:${cards.total ? width * cards.yellow / cards.total : 0}%"></i><i class="red" style="width:${cards.total ? width * cards.red / cards.total : 0}%"></i></span>`;
   const aTrack = r.cardsA ? cardTrack("a", r.cardsA, r.aw) : `<span class="track a"><i class="${aWins ? "better" : ""}" style="width:${r.aw}%"></i></span>`;
   const bTrack = r.cardsB ? cardTrack("b", r.cardsB, r.bw) : `<span class="track b"><i class="${bWins ? "better" : ""}" style="width:${r.bw}%"></i></span>`;
+  const barCell = (side, name, track) => playerNames
+    ? `<span class="bfly-bar-cell"><span class="bfly-player ${side}" title="${esc(name)}"><span class="badge b${side}">${side.toUpperCase()}</span><span class="bfly-player-name">${esc(name)}</span></span>${track}</span>`
+    : track;
   return `<div class="bfly-row${ctx ? " ctx" : ""}"><span class="bfly-label">${esc(r.label)}<small>${esc(r.sub)}</small></span>
-    <div class="bfly-bars"><div class="bfly-line"><span class="val a ${aWins ? "win" : ""}">${esc(r.at)}<small>${esc(r.ar)}</small></span>${aTrack}</div>
-    <div class="bfly-line"><span class="val b ${bWins ? "win" : ""}">${esc(r.bt)}<small>${esc(r.br)}</small></span>${bTrack}</div></div></div>`;
+    <div class="bfly-bars"><div class="bfly-line"><span class="val a ${aWins ? "win" : ""}">${esc(r.at)}<small>${esc(r.ar)}</small></span>${barCell("a", playerNames?.a, aTrack)}</div>
+    <div class="bfly-line"><span class="val b ${bWins ? "win" : ""}">${esc(r.bt)}<small>${esc(r.br)}</small></span>${barCell("b", playerNames?.b, bTrack)}</div></div></div>`;
 }).join("");
 
 /* ---------- League ---------- */
@@ -754,8 +763,9 @@ function renderCompare() {
     const label = k.key === "fouls_committed_p90" ? "Fouls committed /90 min" : k.label;
     return {label, sub, at: x.text ?? "-", ar: rk(x), aw: rankBar(x), bt: y.text ?? "-", br: rk(y), bw: rankBar(y)}; });
   if (!hasCardsInScore) ctx.push(cardRow(false));
-  $("rows").innerHTML = bflyHead(S.a.name, S.b.name, "Skill") + `<div class="grp">In the score</div>` + bfly(rows, false)
-    + (ctx.length ? `<div class="grp">Context (shown, not in the score)</div>` + bfly(ctx, true) : "");
+  const playerNames = {a: S.a.name, b: S.b.name};
+  $("rows").innerHTML = bflyHead(S.a.name, S.b.name, "Skill") + `<div class="grp">In the score</div>` + bfly(rows, false, playerNames)
+    + (ctx.length ? `<div class="grp">Context (shown, not in the score)</div>` + bfly(ctx, true, playerNames) : "");
   drawRadar();
 }
 
