@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>JPL Player Comparison</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,7 +68,7 @@ tbody tr:hover{background:var(--soft)}
 td:first-child{border-left:4px solid transparent}
 tr.z-cl td:first-child{border-left-color:var(--cl)}tr.z-eu td:first-child{border-left-color:var(--eu)}tr.z-rel td:first-child{border-left-color:var(--rel)}
 tr.club-selected td:first-child{border-left-color:var(--team-color)}
-tr.club-selected td:nth-child(2){color:var(--team-color);font-weight:600}
+tr.club-selected td:nth-child(2){color:var(--team-text-color,var(--team-color));font-weight:600}
 tr.cut td{border-bottom:2px solid var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
@@ -96,11 +97,12 @@ svg .ax{fill:var(--muted)}
 .pick{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
 .badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 12px Inter,sans-serif;margin-right:7px;vertical-align:-4px}
 .ba{background:var(--a)}.bb{background:var(--b)}
+.badge.ba{color:var(--a-ink,#fff)}.badge.bb{color:var(--b-ink,#fff)}
 select{font:16px Inter,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
 .who{display:flex;gap:12px;align-items:center;margin-top:16px}
 .who img{width:44px;height:44px;flex:none;object-fit:contain}
 .name{font:700 28px/1.05 "Barlow Condensed",sans-serif}
-.a .name{color:var(--a)}.b .name{color:var(--b)}
+.a .name{color:var(--a-text,var(--a))}.b .name{color:var(--b-text,var(--b))}
 .club{color:var(--muted);font-size:14px}
 .score{display:flex;align-items:baseline;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
 .score b{font:700 52px/1 "Barlow Condensed",sans-serif}
@@ -120,18 +122,22 @@ select{font:16px Inter,sans-serif;color:var(--ink);background:var(--soft);border
 .val{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .val small{display:block;color:var(--muted);font-size:13px}
 .va{text-align:right}.win{font-weight:700}
+.val.va.win{color:var(--a)}.val:not(.va).win{color:var(--b)}
 .sk{text-align:center;font-size:14px;font-weight:600}
 .sk small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .track{height:14px;background:var(--soft);border-radius:3px;display:flex;position:relative}
 .track.l{justify-content:flex-end}
 .track i{display:block;height:100%;border-radius:3px}
+.track i.better{box-shadow:inset 0 0 0 1.5px var(--bg)}
 .track.l i{background:var(--a)}.track.r i{background:var(--b)}
-.ctx .track i{background:var(--dot)}.ctx .val{color:var(--muted)}
+.ctx .val{color:var(--muted)}
 .track::after{content:"";position:absolute;top:-3px;bottom:-3px;border-left:1px dashed var(--muted)}
 .track.l::after{right:50%}.track.r::after{left:50%}
 .controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
-.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--soft);border-radius:10px;padding:12px 14px;margin-bottom:14px}
-.filters label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+.filters label,.axis-controls label{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.axis-controls{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.filters[hidden],.axis-controls[hidden]{display:none}
 .check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);cursor:pointer}
 .check input{width:18px;height:18px;accent-color:var(--band)}
 .list{display:grid;gap:8px}
@@ -239,10 +245,9 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
 
   <section class="pad view" id="v-players" hidden><div class="wrap">
     <div class="controls"><div class="tabs" id="ptabs" role="group" aria-label="Position group"></div></div>
-    <div class="controls"><div class="tabs chips" id="pviews" role="group" aria-label="Chart"></div><button type="button" class="btn chips" id="fbtn" aria-expanded="false" aria-controls="filters">Filters</button></div>
+    <div class="controls"><div class="tabs chips" id="pviews" role="group" aria-label="Chart"></div><button type="button" class="btn chips" id="fbtn" aria-expanded="false" aria-controls="filters">Filters</button><span id="custom" class="axis-controls" hidden><label for="cx">X-axis <select id="cx"></select></label><label for="cy">Y-axis <select id="cy"></select></label></span></div>
     <div class="filters" id="filters" hidden>
       <label for="hclub">Highlight a club <select id="hclub"></select></label>
-      <span id="custom" hidden style="display:contents"><label for="cx">X-axis <select id="cx"></select></label><label for="cy">Y-axis <select id="cy"></select></label></span>
     </div>
     <div class="split">
       <div>
@@ -304,6 +309,9 @@ const plabel = p => `${p.name} (${p.team})`;
 const group = code => S.meta.positions.find(g => g.code === code);
 const player = id => S.players.find(p => p.id === id);
 const team = id => S.meta.teams.find(t => t.id === id);
+const clubColor = (t, selected = false) => t?.id === 1393 && selected && t.accent ? t.accent : t?.color || null;
+const clubInk = t => t?.id === 1393 ? "#0f1f3d" : "#fff";
+const clubTextColor = t => t?.color || "var(--ink)";
 const color = v => getComputedStyle(document.body).getPropertyValue(v).trim();
 const signed = (v, d = 2) => v == null ? "-" : (v > 0 ? "+" : "") + v.toFixed(d);
 const nice = (lo, hi, n = 5) => { const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1))); const step = [1, 2, 5, 10].map(k => k * st).find(s => (hi - lo) / s <= n) || st * 10; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out; };
@@ -451,13 +459,13 @@ function scatter(boxId, items, o) {
     const accent = i.color ? esc(i.color) : i.hl ? `var(--${i.hl})` : null;
     if (i.img) {
       const ring = accent || "var(--line)";
-      const letter = i.hl ? `<circle cx="${cx + 13}" cy="${cy - 13}" r="8" fill="${accent}"/><text x="${cx + 13}" y="${cy - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" stroke="none">${i.hl.toUpperCase()}</text>` : "";
+      const letter = i.hl ? `<circle cx="${cx + 13}" cy="${cy - 13}" r="8" fill="${accent}"/><text x="${cx + 13}" y="${cy - 9}" text-anchor="middle" font-size="11" font-weight="700" fill="${i.labelColor || "#fff"}" stroke="none">${i.hl.toUpperCase()}</text>` : "";
       return `<g ${tipAttr(i.key)}><circle cx="${cx}" cy="${cy}" r="16" fill="var(--bg)" stroke="${ring}" stroke-width="${i.hl ? 3 : 1}"/><image href="${esc(i.img)}" x="${cx - 11}" y="${cy - 11}" width="22" height="22"/>${letter}</g>`;
     }
     const col = accent || (i.club ? "var(--club)" : i.top ? "var(--navy)" : "var(--dot)");
     const r = i.hl ? 8 : i.top || i.club ? 7 : 5.5, edge = i.top && !i.hl ? "var(--gold)" : "var(--bg)";
     const dot = i.hollow ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--bg)" stroke="${col}" stroke-width="2"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="${edge}" stroke-width="${i.top ? 2.5 : 1.5}"/>`;
-    const lab = i.label ? `<text x="${cx + 11}" y="${cy + 4}" font-weight="700" fill="${col}">${esc(i.label)}</text>` : "";
+    const lab = i.label ? `<text x="${cx + 11}" y="${cy + 4}" font-weight="700" fill="${i.labelColor || col}">${esc(i.label)}</text>` : "";
     return `<g ${tipAttr(i.key)} aria-label="${esc(i.name || "")}"><circle cx="${cx}" cy="${cy}" r="12" fill="transparent"/>${dot}${lab}</g>`;
   }).join("");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -465,10 +473,13 @@ function scatter(boxId, items, o) {
 }
 
 /* ---------- butterfly rows (A left, B right) ---------- */
-const bflyHead = (aName, bName, title) => `<div class="row head"><span class="va" style="color:var(--a)"><span class="badge ba">A</span>${esc(aName)}</span><span></span><span class="sk">${esc(title)}</span><span></span><span style="color:var(--b)"><span class="badge bb">B</span>${esc(bName)}</span></div>`;
-const bfly = (rows, ctx) => rows.map(r => `<div class="row${ctx ? " ctx" : ""}"><span class="val va ${!ctx && r.aw > r.bw ? "win" : ""}">${esc(r.at)}<small>${esc(r.ar)}</small></span>
-  <span class="track l"><i style="width:${r.aw}%"></i></span><span class="sk">${esc(r.label)}<small>${esc(r.sub)}</small></span>
-  <span class="track r"><i style="width:${r.bw}%"></i></span><span class="val ${!ctx && r.bw > r.aw ? "win" : ""}">${esc(r.bt)}<small>${esc(r.br)}</small></span></div>`).join("");
+const bflyHead = (aName, bName, title) => `<div class="row head"><span class="va" style="color:var(--a-text,var(--a))"><span class="badge ba">A</span>${esc(aName)}</span><span></span><span class="sk">${esc(title)}</span><span></span><span style="color:var(--b-text,var(--b))"><span class="badge bb">B</span>${esc(bName)}</span></div>`;
+const bfly = (rows, ctx) => rows.map(r => {
+  const aWins = !ctx && r.aw > r.bw, bWins = !ctx && r.bw > r.aw;
+  return `<div class="row${ctx ? " ctx" : ""}"><span class="val va ${aWins ? "win" : ""}">${esc(r.at)}<small>${esc(r.ar)}</small></span>
+  <span class="track l"><i class="${aWins ? "better" : ""}" style="width:${r.aw}%"></i></span><span class="sk">${esc(r.label)}<small>${esc(r.sub)}</small></span>
+  <span class="track r"><i class="${bWins ? "better" : ""}" style="width:${r.bw}%"></i></span><span class="val ${bWins ? "win" : ""}">${esc(r.bt)}<small>${esc(r.br)}</small></span></div>`;
+}).join("");
 
 /* ---------- League ---------- */
 function drawRace() {
@@ -487,16 +498,17 @@ function drawRace() {
   for (let i = 1; i < labels.length; i++) if (labels[i].y - labels[i - 1].y < 20) labels[i].y = labels[i - 1].y + 20;
   s += order.map(t => {
     const pts = t.race.map((v, i) => `${X(i + 1)},${Y(v)}`).join(" "), h = hl(t);
-    const col = h ? t.color || `var(--${h})` : named.has(t.id) ? "var(--navy)" : "var(--dot)";
-    const halo = h ? `<polyline points="${pts}" fill="none" stroke="var(--bg)" stroke-width="7"/>` : "";
-    return `<g ${tipAttr("t" + t.id)} aria-label="${esc(t.name)}"><polyline points="${pts}" fill="none" stroke="transparent" stroke-width="12"/>${halo}<polyline points="${pts}" fill="none" stroke="${esc(col)}" stroke-width="${h ? 3 : named.has(t.id) ? 1.8 : 1.2}" stroke-opacity="${h || named.has(t.id) ? 1 : .6}"/></g>`;
+    const marked = Boolean(h || named.has(t.id)), col = marked ? clubColor(t, Boolean(h)) || `var(--${h || "navy"})` : "var(--dot)";
+    const halo = marked ? `<polyline points="${pts}" fill="none" stroke="${h && t.id === 1393 ? "var(--ink)" : "var(--bg)"}" stroke-width="7"/>` : "";
+    return `<g ${tipAttr("t" + t.id)} aria-label="${esc(t.name)}"><polyline points="${pts}" fill="none" stroke="transparent" stroke-width="12"/>${halo}<polyline points="${pts}" fill="none" stroke="${esc(col)}" stroke-width="${h ? 3 : marked ? 2 : 1.2}" stroke-opacity="${marked ? 1 : .6}"/></g>`;
   }).join("");
   s += labels.map(({t, y}) => {
-    const h = hl(t), x = X(t.race.length) + 7, col = h ? t.color || `var(--${h})` : "var(--ink)";
-    const mark = h && S.meta.logos[t.id] ? `<circle cx="${x + 9}" cy="${y + 1}" r="10" fill="var(--bg)" stroke="${esc(col)}"/><image href="${esc(S.meta.logos[t.id])}" x="${x + 1}" y="${y - 7}" width="16" height="16"/>` : "";
+    const h = hl(t), marked = Boolean(h || named.has(t.id)), x = X(t.race.length) + 7;
+    const col = marked ? clubTextColor(t) : "var(--ink)", brand = clubColor(t, Boolean(h)) || "var(--line)";
+    const mark = marked && S.meta.logos[t.id] ? `<circle cx="${x + 9}" cy="${y + 1}" r="10" fill="var(--bg)" stroke="${esc(brand)}"/><image href="${esc(S.meta.logos[t.id])}" x="${x + 1}" y="${y - 7}" width="16" height="16"/>` : "";
     const short = W < 480 ? ({"Union St. Gilloise": "Union SG", "Club Brugge KV": "Club Brugge", "Standard Liege": "Standard",
       "Lommel United": "Lommel", "Cercle Brugge": "Cercle", "KVC Westerlo": "Westerlo", "RAAL La Louvière": "RAAL"}[t.name] || t.name) : t.name;
-    return `<g data-tip="t${t.id}" aria-label="${esc(t.name)}">${mark}<text x="${x + (mark ? 23 : 0)}" y="${y + 4}" font-size="${W < 480 ? 12 : 13}" font-weight="${h ? 700 : 500}" fill="${esc(col)}">${esc(short)}</text></g>`;
+    return `<g data-tip="t${t.id}" aria-label="${esc(t.name)}">${mark}<text x="${x + (mark ? 23 : 0)}" y="${y + 4}" font-size="${W < 480 ? 12 : 13}" font-weight="${marked ? 700 : 500}" fill="${esc(col)}">${esc(short)}</text></g>`;
   }).join("");
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.innerHTML = s;
@@ -517,7 +529,7 @@ function renderLeague() {
   $("table").innerHTML = `<thead><tr><th>#</th><th>Club</th><th>P</th><th class="hide-s">W-D-L</th><th>Goals</th><th>Pts</th><th class="hide-s">xG for-against</th><th class="hide-s">Form</th></tr></thead><tbody>`
     + teams.map((t, i) => { const z = zoneType(t.zone), next = teams[i + 1], cut = next && zoneType(next.zone) !== z;
       const selected = t.id === S.ta?.id || t.id === S.tb?.id;
-      return `<tr class="${z ? "z-" + z : ""}${cut ? " cut" : ""}${selected ? " club-selected" : ""}" style="--team-color:${esc(t.color || "transparent")}" ${tipAttr("t" + t.id)}><td>${t.position}</td><td><span class="tm">${logo(t.id)}${esc(t.name)}</span></td><td>${t.played}</td>
+      return `<tr class="${z ? "z-" + z : ""}${cut ? " cut" : ""}${selected ? " club-selected" : ""}" style="--team-color:${esc(clubColor(t, selected) || "transparent")};--team-text-color:${esc(clubTextColor(t))}" ${tipAttr("t" + t.id)}><td>${t.position}</td><td><span class="tm">${logo(t.id)}${esc(t.name)}</span></td><td>${t.played}</td>
       <td class="hide-s">${t.w}-${t.d}-${t.l}</td><td>${t.gf}-${t.ga}</td><td><b>${t.pts}</b></td>
       <td class="hide-s">${t.metrics.xg_for_pg?.text ?? "-"}-${t.metrics.xg_against_pg?.text ?? "-"}</td><td class="hide-s">${formBadges(t.form)}</td></tr>`; }).join("") + "</tbody>";
   const zones = [...new Map(teams.filter(t => t.zone).map(t => [t.zone, t])).values()];
@@ -538,7 +550,7 @@ const TBLOCKS = [
   {name: "Chances", keys: ["xg_for_pg", "xg_against_pg", "xg_diff_pg"]},
   {name: "Finishing and goalkeeping (season)", keys: ["goals_minus_xg", "xg_minus_goals_against"]},
   {name: "Shooting", keys: ["shots_pg", "shots_on_pg", "shots_against_pg", "shots_on_against_pg"]},
-  {name: "Style and discipline (context, no winner)", keys: ["possession", "pass_pct", "corners_pg", "fouls_pg", "yellow_pg"], ctx: true},
+  {name: "Style and discipline", keys: ["possession", "pass_pct", "corners_pg", "fouls_pg", "yellow_pg"], ctx: true},
 ];
 const TSUB = {goals_minus_xg: "above 0 = scores more than the chances", xg_minus_goals_against: "above 0 = concedes fewer than the chances"};
 function teamHeading(A, B) {
@@ -557,14 +569,22 @@ function renderTeams() {
   const ready = Boolean(A && B);
   $("team-comparison").hidden = !ready;
   $("tempty").hidden = ready;
+  for (const [side, club] of [["a", A], ["b", B]]) {
+    const base = `--${side}`;
+    if (club && clubColor(club, true)) {
+      $("v-teams").style.setProperty(base, clubColor(club, true));
+      $("v-teams").style.setProperty(`${base}-text`, clubTextColor(club));
+      $("v-teams").style.setProperty(`${base}-ink`, clubInk(club));
+    } else {
+      $("v-teams").style.removeProperty(base);
+      $("v-teams").style.removeProperty(`${base}-text`);
+      $("v-teams").style.removeProperty(`${base}-ink`);
+    }
+  }
   if (!ready) {
     const selected = A || B;
     $("tempty").textContent = selected ? `Choose another team to compare with ${selected.name}.` : "Choose two clubs to compare.";
     return;
-  }
-  for (const [property, club] of [["--a", A], ["--b", B]]) {
-    if (club.color) $("team-comparison").style.setProperty(property, club.color);
-    else $("team-comparison").style.removeProperty(property);
   }
   $("tviews").innerHTML = TVIEWS.map(v => `<button type="button" data-tv="${v.id}" aria-pressed="${v.id === S.tview}">${esc(v.name)}</button>`).join("");
   $("tfind").textContent = teamHeading(A, B);
@@ -591,7 +611,8 @@ function drawTeamScatter() {
   const v = TVIEWS.find(x => x.id === S.tview);
   $("tview-h").textContent = v.h; $("tview-l").textContent = v.lead + " Click a club for details.";
   scatter("tscat", S.meta.teams.map(t => ({key: `t${t.id}`, name: t.name, x: t.metrics[v.x]?.value, y: t.metrics[v.y]?.value, img: S.meta.logos[t.id],
-    hl: t.id === S.ta.id ? "a" : t.id === S.tb.id ? "b" : null, color: t.id === S.ta.id || t.id === S.tb.id ? t.color : null})),
+    hl: t.id === S.ta.id ? "a" : t.id === S.tb.id ? "b" : null, color: t.id === S.ta.id || t.id === S.tb.id ? clubColor(t, true) : null,
+    labelColor: t.id === S.ta.id || t.id === S.tb.id ? clubInk(t) : null})),
     {xl: v.xl, yl: v.yl, invertY: v.id !== "style", best: v.best});
 }
 
@@ -615,7 +636,6 @@ function renderPlayers() {
   const vid = S.pview[g.code] || g.views[0].id;
   $("pviews").innerHTML = g.views.map(v => `<button type="button" data-pv="${esc(v.id)}" aria-pressed="${v.id === vid}">${esc(v.name)}</button>`).join("") + `<button type="button" data-pv="custom" aria-pressed="${vid === "custom"}">Custom</button>`;
   $("custom").hidden = vid !== "custom";
-  if (vid === "custom") { $("filters").hidden = false; $("fbtn").setAttribute("aria-expanded", "true"); }
   if (!S.cx || !L[S.cx]) { S.cx = g.views[0].x; S.cy = g.views[0].y; }
   const opts = Object.entries(L).map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("");
   $("cx").innerHTML = opts; $("cy").innerHTML = opts; $("cx").value = S.cx; $("cy").value = S.cy;
@@ -627,7 +647,7 @@ function renderPlayers() {
   const kf = g.key_figure, kl = g.code === "M" ? "Ball / back" : (g.key_label || "");
   const kv = p => g.code === "M" ? `${p.offensive ?? "-"} / ${p.defensive ?? "-"}` : (p.skills[kf]?.text ?? p.context?.[kf]?.text ?? (p.v?.[kf] != null ? (+p.v[kf]).toFixed(2) : "-"));
   $("ptop").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="hide-s">Age</th><th>Min.</th><th>${esc(kl)}</th><th>Score</th></tr></thead><tbody>`
-    + best.slice(0, 10).map((p, i) => `<tr class="${S.hclub && p.team_id === S.hclub ? "club-selected" : ""}" style="--team-color:${esc(team(S.hclub)?.color || "transparent")}" ${tipAttr("p" + p.id)}><td>${i + 1}</td><td><span class="tm">${logo(p.team_id)}${esc(p.name)}</span></td><td class="hide-s">${p.age ?? "-"}</td><td>${p.minutes}</td><td>${esc(kv(p))}</td><td><b>${p.score}</b></td></tr>`).join("") + "</tbody>";
+    + best.slice(0, 10).map((p, i) => `<tr class="${S.hclub && p.team_id === S.hclub ? "club-selected" : ""}" style="--team-color:${esc(clubColor(team(S.hclub), true) || "transparent")};--team-text-color:${esc(clubTextColor(team(S.hclub)))}" ${tipAttr("p" + p.id)}><td>${i + 1}</td><td><span class="tm">${logo(p.team_id)}${esc(p.name)}</span></td><td class="hide-s">${p.age ?? "-"}</td><td>${p.minutes}</td><td>${esc(kv(p))}</td><td><b>${p.score}</b></td></tr>`).join("") + "</tbody>";
   const inForm = list.filter(p => p.form5 && p.form5.n >= 3).sort((x, y) => y.form5.rating - x.form5.rating).slice(0, 5);
   $("pform").innerHTML = inForm.map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.team)} · ${p.form5.n} matches</small></div><b>${p.form5.rating.toFixed(2)}</b></div>`).join("") || `<p class="lead">No figures yet.</p>`;
   const young = best.filter(p => p.age != null && p.age <= 22).slice(0, 5);
@@ -636,7 +656,7 @@ function renderPlayers() {
 }
 function drawPlayerScatter() {
   const g = group(S.pos), v = currentView(g), list = inPool(S.pos, true), top3 = new Set(ranked(S.pos).slice(0, 3).map(p => p.id));
-  const selectedColor = team(S.hclub)?.color;
+  const selectedClub = team(S.hclub), selectedColor = clubColor(selectedClub, true);
   if (selectedColor) $("v-players").style.setProperty("--club", selectedColor);
   else $("v-players").style.removeProperty("--club");
   const clubTop = new Set(S.hclub ? list.filter(p => p.team_id === S.hclub).sort((x, y) => y.score - x.score).slice(0, 3).map(p => p.id) : []);
@@ -644,6 +664,7 @@ function drawPlayerScatter() {
   $("pnote").textContent = v.note || "";
   const items = list.map(p => ({key: `p${p.id}`, name: p.name, x: valueOf(p, v.x), y: valueOf(p, v.y), hollow: p.minutes < S.meta.min_minutes,
     hl: p.id === S.found ? "a" : null, top: top3.has(p.id), club: S.hclub && p.team_id === S.hclub, color: S.hclub && p.team_id === S.hclub ? selectedColor : null,
+    labelColor: S.hclub && p.team_id === S.hclub ? clubTextColor(selectedClub) : null,
     label: top3.has(p.id) || p.id === S.found || clubTop.has(p.id) ? p.name : ""}));
   scatter("pscat", items, {xl: v.xl, yl: v.yl, zero: g.code === "ST" && v.id === "main", diagonals: g.code === "ST" && v.id === "main" ? [0.1, 0.2, 0.3] : null, best: v.id === "workload" ? "" : undefined});
   const present = items.filter(i => i.x != null && i.y != null);
