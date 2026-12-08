@@ -208,13 +208,13 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
   <section class="pad view" id="v-league" hidden><div class="wrap">
     <div class="figs" id="kpis"></div>
     <p class="eyebrow">Title race</p>
-    <h2 id="race-h">&nbsp;</h2>
+    <h2 id="race-h">Points by matchday</h2>
     <p class="lead">Points after each matchday. Top 3 and bottom 3 are named; clubs selected under Teams are highlighted.</p>
     <div class="fig wide" id="race"><svg></svg></div>
     <div class="split block">
       <div>
         <p class="eyebrow">League table</p>
-        <h2 id="table-h">&nbsp;</h2>
+        <h2 id="table-h">Current standings</h2>
         <p class="lead">Click a club for its details. xG = the quality of the chances created and conceded per match.</p>
         <div class="scroll"><table id="table"></table></div>
         <div class="legend" id="zones"></div>
@@ -235,7 +235,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
     <p class="team-empty" id="tempty">Choose two clubs to compare.</p>
     <div id="team-comparison" hidden>
     <p class="eyebrow">Club vs club</p>
-    <h2 id="tfind">&nbsp;</h2>
+    <h2 id="tfind">Team comparison</h2>
     <div class="controls" style="margin-top:14px"><div class="tabs chips" id="tviews" role="group" aria-label="Chart"></div></div>
     <h3 id="tview-h">&nbsp;</h3>
     <p class="lead" id="tview-l">&nbsp;</p>
@@ -254,7 +254,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
     <div class="split">
       <div>
         <p class="eyebrow" id="pv-eyebrow">&nbsp;</p>
-        <h2 id="ph">&nbsp;</h2>
+        <h2 id="ph">Player statistics</h2>
         <p class="lead" id="plead">&nbsp;</p>
         <div class="fig" id="pscat"><svg></svg></div>
         <div class="legend" id="plegend"></div>
@@ -281,7 +281,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
       <div class="card a"><label class="pick" for="pa"><span class="badge ba">A</span>Player A</label><div class="search"><input type="search" id="pa" autocomplete="off" placeholder="Type a name or club"><div class="results" id="pares" hidden></div></div><div id="ca"></div></div>
       <div class="figbox">
         <p class="eyebrow" style="text-align:center">Player vs player</p>
-        <h2 id="finding">&nbsp;</h2><p class="lead" id="figsub"></p>
+        <h2 id="finding">Player comparison</h2><p class="lead" id="figsub"></p>
         <div class="fig" id="fig"><svg></svg></div>
         <div class="rlegend" id="rlegend"></div>
         <div class="toggle"><label class="check"><input type="checkbox" id="top10"> Show the top 10% of the position (grey)</label></div>
@@ -315,7 +315,6 @@ const clubColor = (t, selected = false) => t?.id === 1393 && selected && t.accen
 const clubInk = t => t?.id === 1393 ? "#0f1f3d" : "#fff";
 const clubTextColor = t => t?.color || "var(--ink)";
 const color = v => getComputedStyle(document.body).getPropertyValue(v).trim();
-const signed = (v, d = 2) => v == null ? "-" : (v > 0 ? "+" : "") + v.toFixed(d);
 const nice = (lo, hi, n = 5) => { const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1))); const step = [1, 2, 5, 10].map(k => k * st).find(s => (hi - lo) / s <= n) || st * 10; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out; };
 const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; };
 const progress = () => S.meta.matchday ? `Matchday ${S.meta.matchday} of ${S.meta.matchdays}` : `${S.meta.played} of ${S.meta.total} matches`;
@@ -409,7 +408,7 @@ function teamPanel(t) {
   return `<div class="ph">${logo(t.id)}<div><div class="name">${esc(t.name)}</div><div class="club">${ord(t.position)} · ${t.pts} pts${t.zone ? " · " + esc(t.zone.replace("Promotion - ", "").replace("Relegation - ", "relegated to ")) : ""}</div></div></div>
     <div class="facts"><div>W-D-L<strong>${t.w}-${t.d}-${t.l}</strong></div><div>Goals<strong>${t.gf}-${t.ga}</strong></div>
     <div>xG created<strong>${m.xg_for_pg?.text ?? "-"} <small>(${m.xg_for_pg ? ord(m.xg_for_pg.rank) : "-"})</small></strong></div><div>xG conceded<strong>${m.xg_against_pg?.text ?? "-"} <small>(${m.xg_against_pg ? ord(m.xg_against_pg.rank) : "-"})</small></strong></div>
-    <div>xG difference<strong>${m.xg_diff_pg?.text ?? "-"}</strong></div><div>Home / away pts per match<strong>${t.home_ppg ?? "-"} / ${t.away_ppg ?? "-"}</strong></div></div>
+    <div>xG difference per game<strong>${m.xg_diff_pg?.text ?? "-"}</strong></div><div>Home / away pts per match<strong>${t.home_ppg ?? "-"} / ${t.away_ppg ?? "-"}</strong></div></div>
     <div class="best"><b>Form:</b> ${formBadges(t.form)} &nbsp; <b>Top player:</b> ${t.top_rated ? esc(t.top_rated.name) + " (match rating " + t.top_rated.rating.toFixed(2) + ")" : "-"}</div>
     <h3 style="margin-top:16px">Key players</h3><div class="keyp">${t.key_players.map(player).filter(Boolean).map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.role_name || "")}</small></div><b>${p.score}</b></div>`).join("")}</div>
     <div class="acts">${other ? `<button type="button" class="primary" data-act="tcmp" data-id="${t.id}">Compare with ${esc(other.name)}</button>` : ""}
@@ -531,9 +530,6 @@ function renderLeague() {
     + kpi("Leader", leader.name, `${leader.pts} pts · +${leader.pts - second.pts} on ${second.name}`, "t" + leader.id)
     + kpi("In form", inform.name, `${inform.last5} of 15 pts in the last 5 matches`, "t" + inform.id)
     + kpi("Top scorer", scorer.name, `${scorer.goals} goals · ${scorer.team}`, "p" + scorer.id);
-  $("race-h").textContent = `${leader.name} lead with ${leader.pts} points, ${leader.pts - second.pts} ahead of ${second.name}`;
-  const bottom = teams.at(-1);
-  $("table-h").textContent = `${leader.name} on top, ${bottom.name} bottom with ${bottom.pts} points`;
   $("table").innerHTML = `<thead><tr><th>#</th><th>Club</th><th>P</th><th class="hide-s">W-D-L</th><th>Goals</th><th>Pts</th><th class="hide-s">xG for-against</th><th class="hide-s">Form</th></tr></thead><tbody>`
     + teams.map((t, i) => { const z = zoneType(t.zone), next = teams[i + 1], cut = next && zoneType(next.zone) !== z;
       const selected = t.id === S.ta?.id || t.id === S.tb?.id;
@@ -561,15 +557,6 @@ const TBLOCKS = [
   {name: "Style and discipline", keys: ["possession", "pass_pct", "corners_pg", "fouls_pg", "yellow_pg"], ctx: true},
 ];
 const TSUB = {goals_minus_xg: "above 0 = scores more than the chances", xg_minus_goals_against: "above 0 = concedes fewer than the chances"};
-function teamHeading(A, B) {
-  const xa = A.metrics.xg_diff_pg?.value, xb = B.metrics.xg_diff_pg?.value;
-  const chances = xa == null || xb == null ? "" : `xG difference ${signed(xa)} vs ${signed(xb)}`;
-  if (A.pts === B.pts) return `Level on points; ${xa >= xb ? A.name : B.name} has the better chances (${chances})`;
-  const [w, l, wx, lx] = A.pts > B.pts ? [A, B, xa, xb] : [B, A, xb, xa];
-  const diff = w.pts - l.pts, pts = `${diff} point${diff === 1 ? "" : "s"} more`;
-  if (wx == null) return `${w.name}: ${pts}`;
-  return wx >= lx ? `${w.name}: ${pts}, and the better chances (${chances})` : `${w.name}: ${pts}, but ${l.name} has the better chances (${chances})`;
-}
 function renderTeams() {
   const m = S.meta, n = m.teams.length, A = S.ta, B = S.tb;
   const opts = `<option value="">Select a team</option>` + m.teams.map(t => `<option value="${t.id}">${t.position}. ${esc(t.name)}</option>`).join("");
@@ -595,10 +582,9 @@ function renderTeams() {
     return;
   }
   $("tviews").innerHTML = TVIEWS.map(v => `<button type="button" data-tv="${v.id}" aria-pressed="${v.id === S.tview}">${esc(v.name)}</button>`).join("");
-  $("tfind").textContent = teamHeading(A, B);
   const tcard = (t, side) => `<div class="card ${side}"><div class="tm">${logo(t.id)}<span class="badge b${side}">${side.toUpperCase()}</span><span class="name" style="font-size:24px">${esc(t.name)}</span></div>
     <div class="facts"><div>Position<strong>${ord(t.position)} · ${t.pts} pts</strong></div><div>W-D-L<strong>${t.w}-${t.d}-${t.l}</strong></div>
-    <div>Goals<strong>${t.gf}-${t.ga}</strong></div><div>xG difference<strong>${t.metrics.xg_diff_pg?.text ?? "-"}</strong></div>
+    <div>Goals<strong>${t.gf}-${t.ga}</strong></div><div>xG difference per game<strong>${t.metrics.xg_diff_pg?.text ?? "-"}</strong></div>
     <div>Home / away pts per match<strong>${t.home_ppg ?? "-"} / ${t.away_ppg ?? "-"}</strong></div><div>Form<strong>${formBadges(t.form)}</strong></div></div>
     <div class="best"><b>Top player:</b> ${t.top_rated ? esc(t.top_rated.name) + " (match rating " + t.top_rated.rating.toFixed(2) + ")" : "-"}</div>
     <h3 style="margin-top:14px">Key players</h3><div class="keyp">${t.key_players.map(player).filter(Boolean).map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.role_name || "")}</small></div><b>${p.score}</b></div>`).join("")}</div></div>`;
@@ -650,7 +636,6 @@ function renderPlayers() {
   $("hclub").innerHTML = `<option value="0">None</option>` + S.meta.teams.slice().sort((x, y) => x.name.localeCompare(y.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
   $("hclub").value = S.hclub;
   const best = ranked(S.pos);
-  $("ph").textContent = best.length ? `${best[0].name} leads the ${g.name.toLowerCase()} with ${best[0].score}/100` : g.name;
   $("plead").textContent = `All ${g.size} ${g.name.toLowerCase()} with ${S.meta.pool_min_minutes}+ minutes (${progress()}). Click a dot for details.`;
   const kf = g.key_figure, kl = g.code === "M" ? "Ball / back" : (g.key_label || "");
   const kv = p => g.code === "M" ? `${p.offensive ?? "-"} / ${p.defensive ?? "-"}` : (p.skills[kf]?.text ?? p.context?.[kf]?.text ?? (p.v?.[kf] != null ? (+p.v[kf]).toFixed(2) : "-"));
@@ -705,20 +690,6 @@ function similar(p) {
     return {q, sim: n ? 100 - d / n : 0};
   }).sort((x, y) => y.sim - x.sim).slice(0, 5);
 }
-function compareHeading(A, B) {
-  const g = group(A.pos);
-  const [hi, lo] = A.score >= B.score ? [A, B] : [B, A];
-  const head = A.score === B.score ? `Level at ${A.score}` : `${hi.name} scores higher (${hi.score} vs ${lo.score})`;
-  if (A.pos === "M" && A.offensive != null && B.offensive != null) {
-    const ball = A.offensive >= B.offensive ? A : B, back = A.defensive >= B.defensive ? A : B;
-    return ball === back ? `${head}: stronger both with the ball and winning it back` : `${head}: ${ball.name} stronger with the ball, ${back.name} stronger winning it back`;
-  }
-  const gap = (x, y) => g.skills.map(s => ({s, d: (x.skills[s.key]?.score ?? 0) - (y.skills[s.key]?.score ?? 0)})).sort((p, q) => q.d - p.d)[0];
-  const ga = gap(A, B), gb = gap(B, A);
-  const part = (p, x) => x && x.d > 5 ? `${p.name} stronger in ${x.s.label.toLowerCase()}` : "";
-  const parts = [part(A, ga), part(B, gb)].filter(Boolean);
-  return parts.length ? `${head}: ${parts.join(", ")}` : head;
-}
 function drawRadar() {
   const box = $("fig"), svg = box.querySelector("svg"), W = box.clientWidth, H = box.clientHeight;
   if (!W || !S.a) return;
@@ -749,15 +720,16 @@ function renderCompare() {
   const similarSide = (p, source, target) => `<div class="similar-side"><h3>Most similar to Player ${source} · ${esc(p.name)}</h3><div class="list">` + similar(p).map(({q, sim}) =>
     `<div class="yp" data-sim="${q.id}" data-sim-target="${target}" tabindex="0" role="button" title="Use as player ${target.toUpperCase()}">${logo(q.team_id)}<div>${esc(q.name)}<small>${esc(q.team)} · score ${q.score}</small></div><b>${Math.round(sim)}%</b></div>`).join("") + `</div></div>`;
   $("similar").innerHTML = `<div class="similar-grid">${similarSide(S.a, "A", "b")}${similarSide(S.b, "B", "a")}</div><p class="note">Choose a suggestion to compare it against the other player. Similarity is 100 minus the average difference in skill scores.</p>`;
-  $("finding").textContent = compareHeading(S.a, S.b);
   $("figsub").textContent = `The skills that count in the ${g.score_name}, out of 100 against all ${g.size} ${g.name.toLowerCase()}. Dashed ring = league middle`;
   const rk = v => v && v.rank ? `${ord(v.rank)} of ${v.of}` : "-";
   const rows = g.skills.map(k => { const x = S.a.skills[k.key] || {}, y = S.b.skills[k.key] || {};
-    const sub = [k.weight === 2 ? "counts double" : k.weight === .5 ? "counts half" : "", k.adjusted ? "possession-adjusted in the score" : "", `middle ${k.median_text}`].filter(Boolean).join(" · ");
+    const usesPer90Score = k.key === "cards_p90" || k.key === "fouls_committed_p90";
+    const sub = [k.weight === 2 ? "counts double" : k.weight === .5 ? "counts half" : "", k.adjusted ? "possession-adjusted in the score" : "", usesPer90Score ? "score uses per-90 rate" : "", `middle ${k.median_text}`].filter(Boolean).join(" · ");
     return {label: k.label, sub, at: x.text ?? "-", ar: rk(x), aw: x.score ?? 0, bt: y.text ?? "-", br: rk(y), bw: y.score ?? 0}; });
   const rankBar = v => v.rank && v.of > 1 ? Math.round((v.of - v.rank) / (v.of - 1) * 100) : 0;
   const ctx = g.context.map(k => { const x = S.a.context?.[k.key] || {}, y = S.b.context?.[k.key] || {};
-    return {label: k.label, sub: k.higher_is_better ? "" : "fewer = better", at: x.text ?? "-", ar: rk(x), aw: rankBar(x), bt: y.text ?? "-", br: rk(y), bw: rankBar(y)}; });
+    const sub = k.higher_is_better || k.key === "cards_p90" || k.key === "fouls_committed_p90" ? "" : "fewer = better";
+    return {label: k.label, sub, at: x.text ?? "-", ar: rk(x), aw: rankBar(x), bt: y.text ?? "-", br: rk(y), bw: rankBar(y)}; });
   $("rows").innerHTML = bflyHead(S.a.name, S.b.name, "Skill") + `<div class="grp">In the score</div>` + bfly(rows, false)
     + (ctx.length ? `<div class="grp">Context (shown, not in the score; bars show rank percentile)</div>` + bfly(ctx, true) : "");
   drawRadar();
