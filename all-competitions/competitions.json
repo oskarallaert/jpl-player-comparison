@@ -1,0 +1,32 @@
+[
+ {
+  "key": "jpl",
+  "label": "Jupiler Pro League",
+  "path": "../"
+ },
+ {
+  "key": "premier-league",
+  "label": "Premier League",
+  "path": "../premier-league/"
+ },
+ {
+  "key": "laliga",
+  "label": "LaLiga",
+  "path": "../laliga/"
+ },
+ {
+  "key": "serie-a",
+  "label": "Serie A",
+  "path": "../serie-a/"
+ },
+ {
+  "key": "champions-league",
+  "label": "Champions League",
+  "path": "../champions-league/"
+ },
+ {
+  "key": "europa-league",
+  "label": "Europa League",
+  "path": "../europa-league/"
+ }
+]

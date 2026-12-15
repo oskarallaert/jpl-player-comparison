@@ -24,7 +24,7 @@ header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-
 .mark b{display:block;font:600 15px/1.2 Inter,sans-serif}.mark span{display:block;font-size:13px;color:#c4cee3}
 .comps{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
 .comps a{color:#c4cee3;text-decoration:none;font:500 13px/1 Inter,sans-serif;padding:7px 11px;border:1px solid rgba(255,255,255,.25);border-radius:999px;min-height:32px;display:inline-flex;align-items:center}
-.comps a:hover{color:#fff;border-color:rgba(255,255,255,.6)}.comps a[aria-current]{background:#fff;color:#0f1f3d;border-color:#fff;font-weight:600}
+.comps[hidden]{display:none}.comps a:hover{color:#fff;border-color:rgba(255,255,255,.6)}.comps a[aria-current]{background:#fff;color:#0f1f3d;border-color:#fff;font-weight:600}
 .search{position:relative;width:min(340px,100%)}
 .search input{width:100%;font:16px Inter,sans-serif;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:9px 12px;min-height:44px}
 .search input::placeholder{color:#c4cee3}
@@ -203,7 +203,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
     <div class="mark"><span class="mono" aria-hidden="true">OA</span><div><b>Oskar Allaert</b><span>Football analytics</span></div></div>
     <div class="search" id="gsearch"><input type="search" id="gq" autocomplete="off" placeholder="Search a player or club" aria-label="Search a player or club"><div class="results" id="gres" role="listbox" hidden></div></div>
   </div>
-  <nav class="comps" id="comps" aria-label="Competitions"></nav>
+  <nav class="comps" id="comps" aria-label="Competitions" hidden></nav>
   <h1 id="title">Jupiler Pro League</h1>
   <p class="sub" id="sub">Loading the data…</p>
   <nav id="nav" aria-label="Views">
@@ -811,9 +811,20 @@ function fromHash() {
 }
 
 async function start() {
+  // Only the general report has a competitions.json next to it: then show the menu and load the chosen
+  // competition's data from its own folder. The separate reports just use their own data/ folder.
+  let base = "", comps = [];
+  try { const r = await fetch("competitions.json", {cache: "no-cache"}); if (r.ok) comps = await r.json(); } catch (e) {}
+  if (comps.length) {
+    const wanted = new URLSearchParams(location.search).get("c");
+    const cur = comps.find(c => c.key === wanted) || comps[0];
+    base = cur.path;
+    $("comps").innerHTML = comps.map(c => `<a href="?c=${encodeURIComponent(c.key)}"${c === cur ? ' aria-current="page"' : ""}>${esc(c.label)}</a>`).join("");
+  }
+  $("comps").hidden = !comps.length;
   try {
-    const [meta, players] = await Promise.all([fetch("data/meta.json", {cache: "no-cache"}).then(r => r.json()),
-      fetch("data/players.json", {cache: "no-cache"}).then(r => r.json())]);
+    const [meta, players] = await Promise.all([fetch(base + "data/meta.json", {cache: "no-cache"}).then(r => r.json()),
+      fetch(base + "data/players.json", {cache: "no-cache"}).then(r => r.json())]);
     S.meta = meta; S.players = players;
   } catch (e) { $("sub").textContent = "The data could not be loaded. Please reload the page."; $("loading").hidden = true; return; }
   $("loading").hidden = true;
@@ -823,7 +834,6 @@ async function start() {
   S.tb = team(picks.teams[1]) || null;
   $("title").textContent = m.league;
   document.title = `${m.league} analysis`;
-  $("comps").innerHTML = (m.links || []).map(l => `<a href="${esc(l.href)}"${l.current ? ' aria-current="page"' : ""}>${esc(l.label)}</a>`).join("");
   $("sub").textContent = `Season ${m.season} · ${progress()} · updated ${m.date}`;
   $("about").innerHTML = `<p><strong>How to read it.</strong> Players are compared with all players in their position group in the ${esc(m.league)}: a score of 80 means better than 80% of the players with ${m.min_minutes}+ minutes (for fouls, cards and goals conceded, fewer is better). The position score is a weighted average of its skills (core skills count double, minor ones half); tackles, interceptions, blocks and passes are adjusted for possession in the score, while all figures shown are the real ones. Players with ${m.pool_min_minutes} to ${m.min_minutes - 1} minutes are scored against the same bar but marked as indicative. Club figures are per match; rank 1 = best in the league.</p>
     <p>Data: API-Football, updated ${esc(m.date)}. Match rating = API-Football's own match rating. Positions come from the line-ups. Not included: expected goals per player, distance run, sprints and market values. An independent analysis by ${esc(m.author)}, not affiliated with the league or its clubs.</p>`;
