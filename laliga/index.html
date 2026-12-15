@@ -274,7 +274,9 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
         <p class="note" id="pnote"></p>
       </div>
       <div>
-        <h3>Top 10</h3>
+        <h3 id="ptoph">Top 10</h3>
+        <div class="tabs chips" id="ptopkind" role="group" aria-label="Top 10 by" style="margin:8px 0" hidden></div>
+        <p class="lead" id="ptoplead" style="margin-bottom:8px" hidden></p>
         <div class="scroll"><table id="ptop"></table></div>
         <h3 style="margin-top:22px">Players in form</h3>
         <p class="lead" style="margin-bottom:8px">Average match rating over the last 5 matches (at least 3).</p>
@@ -313,7 +315,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
 
 <script>
 {
-const S = {meta: null, players: [], view: "league", pos: "M", pview: {}, cx: null, cy: null, hclub: 0,
+const S = {meta: null, players: [], view: "league", pos: "M", pview: {}, mtop: "all", cx: null, cy: null, hclub: 0,
   a: null, b: null, all: false, top10: false, ta: null, tb: null, tview: "chances", found: null};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -333,6 +335,12 @@ const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); 
 const progress = () => S.meta.matchday ? `Matchday ${S.meta.matchday} of ${S.meta.matchdays}` : `${S.meta.played} of ${S.meta.total} matches`;
 const zoneType = z => !z ? "" : /Round of 16/.test(z) ? "cl" : /Knockout/.test(z) ? "eu" : /Champions League/.test(z) ? "cl" : /Europa|Conference/.test(z) ? "eu" : /Relegation/.test(z) ? "rel" : "";
 const inPool = (code, all) => S.players.filter(p => p.pos === code && (all || p.minutes >= S.meta.min_minutes));
+// The three midfielder top 10s (Players tab). field = the score in players.json it is sorted on.
+const MID_TOP = [
+  {id: "off", name: "Offensive", short: "Off.", field: "offensive", lead: "Sorted on the score with the ball: passes, key passes, pass %, dribbles, assists and match rating."},
+  {id: "def", name: "Defensive", short: "Def.", field: "defensive", lead: "Sorted on the score without the ball: duels won, tackles, interceptions, blocks and match rating."},
+  {id: "all", name: "All-round", short: "All-round", field: "score", lead: "Sorted on the midfielder score: with and without the ball together."},
+];
 const ranked = code => inPool(code, false).sort((x, y) => y.score - x.score);
 const formBadges = f => `<span class="form">${f.map(r => `<i class="f${esc(r)}">${esc(r)}</i>`).join("")}</span>`;
 const bestText = p => p.best ? `${p.best.label} (${ord(p.best.rank)} of ${p.best.of})` : "-";
@@ -657,10 +665,27 @@ function renderPlayers() {
   $("hclub").value = S.hclub;
   const best = ranked(S.pos);
   $("plead").textContent = `All ${g.size} ${g.name.toLowerCase()} with ${S.meta.pool_min_minutes}+ minutes (${progress()}). Click a dot for details.`;
-  const kf = g.key_figure, kl = g.code === "M" ? "Ball / back" : (g.key_label || "");
-  const kv = p => g.code === "M" ? `${p.offensive ?? "-"} / ${p.defensive ?? "-"}` : (p.skills[kf]?.text ?? p.context?.[kf]?.text ?? (p.v?.[kf] != null ? (+p.v[kf]).toFixed(2) : "-"));
-  $("ptop").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="hide-s">Age</th><th>Min.</th><th>${esc(kl)}</th><th>Score</th></tr></thead><tbody>`
-    + best.slice(0, 10).map((p, i) => `<tr class="${S.hclub && p.team_id === S.hclub ? "club-selected" : ""}" style="--team-color:${esc(clubColor(team(S.hclub), true) || "transparent")};--team-text-color:${esc(clubTextColor(team(S.hclub)))}" ${tipAttr("p" + p.id)}><td>${i + 1}</td><td><span class="tm">${logo(p.team_id)}${esc(p.name)}</span></td><td class="hide-s">${p.age ?? "-"}</td><td>${p.minutes}</td><td>${esc(kv(p))}</td><td><b>${p.score}</b></td></tr>`).join("") + "</tbody>";
+  const rowAttrs = p => `class="${S.hclub && p.team_id === S.hclub ? "club-selected" : ""}" style="--team-color:${esc(clubColor(team(S.hclub), true) || "transparent")};--team-text-color:${esc(clubTextColor(team(S.hclub)))}" ${tipAttr("p" + p.id)}`;
+  const isMid = g.code === "M";
+  $("ptopkind").hidden = $("ptoplead").hidden = !isMid;
+  if (isMid) {
+    // Midfielders: three top 10s - with the ball (offensive), without the ball (defensive) and all-round (position score)
+    const kinds = MID_TOP.map(k => ({...k, on: k.id === S.mtop}));
+    const kind = kinds.find(k => k.on);
+    $("ptoph").textContent = `Top 10 midfielders · ${kind.name.toLowerCase()}`;
+    $("ptopkind").innerHTML = kinds.map(k => `<button type="button" data-mt="${k.id}" aria-pressed="${k.on}">${k.name}</button>`).join("");
+    $("ptoplead").textContent = kind.lead;
+    const top = best.slice().sort((x, y) => (y[kind.field] ?? -1) - (x[kind.field] ?? -1)).slice(0, 10);
+    const cell = (p, f) => f === kind.field ? `<b>${p[f] ?? "-"}</b>` : (p[f] ?? "-");
+    $("ptop").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="hide-s">Age</th><th>Min.</th>${MID_TOP.map(k => `<th>${k.short}</th>`).join("")}</tr></thead><tbody>`
+      + top.map((p, i) => `<tr ${rowAttrs(p)}><td>${i + 1}</td><td><span class="tm">${logo(p.team_id)}${esc(p.name)}</span></td><td class="hide-s">${p.age ?? "-"}</td><td>${p.minutes}</td>${MID_TOP.map(k => `<td>${cell(p, k.field)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+  } else {
+    const kf = g.key_figure, kl = g.key_label || "";
+    const kv = p => p.skills[kf]?.text ?? p.context?.[kf]?.text ?? (p.v?.[kf] != null ? (+p.v[kf]).toFixed(2) : "-");
+    $("ptoph").textContent = "Top 10";
+    $("ptop").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="hide-s">Age</th><th>Min.</th><th>${esc(kl)}</th><th>Score</th></tr></thead><tbody>`
+      + best.slice(0, 10).map((p, i) => `<tr ${rowAttrs(p)}><td>${i + 1}</td><td><span class="tm">${logo(p.team_id)}${esc(p.name)}</span></td><td class="hide-s">${p.age ?? "-"}</td><td>${p.minutes}</td><td>${esc(kv(p))}</td><td><b>${p.score}</b></td></tr>`).join("") + "</tbody>";
+  }
   const inForm = list.filter(p => p.form5 && p.form5.n >= 3).sort((x, y) => y.form5.rating - x.form5.rating).slice(0, 5);
   $("pform").innerHTML = inForm.map(p => `<div class="yp" ${tipAttr("p" + p.id)}>${logo(p.team_id)}<div>${esc(p.name)}<small>${esc(p.team)} · ${p.form5.n} matches</small></div><b>${p.form5.rating.toFixed(2)}</b></div>`).join("") || `<p class="lead">No figures yet.</p>`;
   const young = best.filter(p => p.age != null && p.age <= 22).slice(0, 5);
@@ -855,6 +880,7 @@ $("nav").addEventListener("click", e => { const b = e.target.closest("button[dat
 $("hintok").addEventListener("click", () => { $("hintbox").hidden = true; try { localStorage.setItem("oa-dossier-hint", "1"); } catch (e) {} });
 $("tviews").addEventListener("click", e => { const b = e.target.closest("button[data-tv]"); if (b) { S.tview = b.dataset.tv; render(); } });
 $("ptabs").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (b) { syncPos(b.dataset.p); render(); } });
+$("ptopkind").addEventListener("click", e => { const b = e.target.closest("button[data-mt]"); if (b) { S.mtop = b.dataset.mt; renderPlayers(); } });
 $("pviews").addEventListener("click", e => { const b = e.target.closest("button[data-pv]"); if (b) { S.pview[S.pos] = b.dataset.pv; render(); } });
 $("fbtn").addEventListener("click", () => { const open = $("filters").hidden; $("filters").hidden = !open; $("fbtn").setAttribute("aria-expanded", String(open)); });
 $("cx").addEventListener("change", e => { S.cx = e.target.value; drawPlayerScatter(); });
