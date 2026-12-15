@@ -22,6 +22,9 @@ header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-
 .mark{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
 .mono{display:grid;place-items:center;width:36px;height:36px;border-radius:7px;background:var(--gold);color:#0f1f3d;font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.02em}
 .mark b{display:block;font:600 15px/1.2 Inter,sans-serif}.mark span{display:block;font-size:13px;color:#c4cee3}
+.comps{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+.comps a{color:#c4cee3;text-decoration:none;font:500 13px/1 Inter,sans-serif;padding:7px 11px;border:1px solid rgba(255,255,255,.25);border-radius:999px;min-height:32px;display:inline-flex;align-items:center}
+.comps a:hover{color:#fff;border-color:rgba(255,255,255,.6)}.comps a[aria-current]{background:#fff;color:#0f1f3d;border-color:#fff;font-weight:600}
 .search{position:relative;width:min(340px,100%)}
 .search input{width:100%;font:16px Inter,sans-serif;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:9px 12px;min-height:44px}
 .search input::placeholder{color:#c4cee3}
@@ -200,6 +203,7 @@ footer .mark{color:var(--ink);margin-bottom:12px}footer .mark span{color:var(--m
     <div class="mark"><span class="mono" aria-hidden="true">OA</span><div><b>Oskar Allaert</b><span>Football analytics</span></div></div>
     <div class="search" id="gsearch"><input type="search" id="gq" autocomplete="off" placeholder="Search a player or club" aria-label="Search a player or club"><div class="results" id="gres" role="listbox" hidden></div></div>
   </div>
+  <nav class="comps" id="comps" aria-label="Competitions"></nav>
   <h1 id="title">Jupiler Pro League</h1>
   <p class="sub" id="sub">Loading the data…</p>
   <nav id="nav" aria-label="Views">
@@ -327,7 +331,7 @@ const color = v => getComputedStyle(document.body).getPropertyValue(v).trim();
 const nice = (lo, hi, n = 5) => { const st = Math.pow(10, Math.floor(Math.log10((hi - lo) / n || 1))); const step = [1, 2, 5, 10].map(k => k * st).find(s => (hi - lo) / s <= n) || st * 10; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6)); return out; };
 const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : 0; };
 const progress = () => S.meta.matchday ? `Matchday ${S.meta.matchday} of ${S.meta.matchdays}` : `${S.meta.played} of ${S.meta.total} matches`;
-const zoneType = z => !z ? "" : /Champions League/.test(z) ? "cl" : /Europa|Conference/.test(z) ? "eu" : /Relegation/.test(z) ? "rel" : "";
+const zoneType = z => !z ? "" : /Round of 16/.test(z) ? "cl" : /Knockout/.test(z) ? "eu" : /Champions League/.test(z) ? "cl" : /Europa|Conference/.test(z) ? "eu" : /Relegation/.test(z) ? "rel" : "";
 const inPool = (code, all) => S.players.filter(p => p.pos === code && (all || p.minutes >= S.meta.min_minutes));
 const ranked = code => inPool(code, false).sort((x, y) => y.score - x.score);
 const formBadges = f => `<span class="form">${f.map(r => `<i class="f${esc(r)}">${esc(r)}</i>`).join("")}</span>`;
@@ -552,7 +556,8 @@ function renderLeague() {
       <td class="hide-s">${t.w}-${t.d}-${t.l}</td><td>${t.gf}-${t.ga}</td><td><b>${t.pts}</b></td>
       <td class="hide-s">${t.metrics.xg_for_pg?.text ?? "-"}-${t.metrics.xg_against_pg?.text ?? "-"}</td><td class="hide-s">${formBadges(t.form)}</td></tr>`; }).join("") + "</tbody>";
   const zones = [...new Map(teams.filter(t => t.zone).map(t => [t.zone, t])).values()];
-  $("zones").innerHTML = zones.map(t => `<span><i style="background:var(--${zoneType(t.zone)})"></i>${esc(t.zone.replace("Promotion - ", "").replace("Relegation - ", "Relegated to "))}${t.zone.startsWith("Relegation") ? "" : ` (place ${t.position})`}</span>`).join("") + (zones.length ? `<span>Form: newest on the right. Zones as given by API-Football.</span>` : "");
+  const places = z => { const p = teams.filter(t => t.zone === z).map(t => t.position); const lo = Math.min(...p), hi = Math.max(...p); return lo === hi ? `place ${lo}` : `places ${lo}–${hi}`; };
+  $("zones").innerHTML = zones.map(t => `<span><i style="background:var(--${zoneType(t.zone)})"></i>${esc(t.zone.replace("Promotion - ", "").replace("Relegation - ", "Relegated to "))} (${places(t.zone)})</span>`).join("") + (zones.length ? `<span>Form: newest on the right. Zones as given by API-Football.</span>` : "");
   $("xi-lead").textContent = `Per position the highest score (from ${m.min_minutes} minutes). ${progress()}, so early in the season.`;
   $("pitch").innerHTML = m.xi.map(s => { const p = player(s.id); return p ? `<div class="chip" ${tipAttr("p" + p.id)} style="left:${s.x}%;top:${100 - s.y}%">${logo(p.team_id)}<b>${esc(p.name)}</b><span>${esc(s.slot_name)} · ${s.score}</span></div>` : ""; }).join("");
   drawRace();
@@ -813,13 +818,16 @@ async function start() {
   } catch (e) { $("sub").textContent = "The data could not be loaded. Please reload the page."; $("loading").hidden = true; return; }
   $("loading").hidden = true;
   const m = S.meta;
-  S.ta = team(1393) || null;
-  S.tb = team(569) || null;
+  const picks = m.defaults || {teams: [1393, 569], players: [88, 381830]};   // opening clubs and players
+  S.ta = team(picks.teams[0]) || null;
+  S.tb = team(picks.teams[1]) || null;
   $("title").textContent = m.league;
+  document.title = `${m.league} analysis`;
+  $("comps").innerHTML = (m.links || []).map(l => `<a href="${esc(l.href)}"${l.current ? ' aria-current="page"' : ""}>${esc(l.label)}</a>`).join("");
   $("sub").textContent = `Season ${m.season} · ${progress()} · updated ${m.date}`;
   $("about").innerHTML = `<p><strong>How to read it.</strong> Players are compared with all players in their position group in the ${esc(m.league)}: a score of 80 means better than 80% of the players with ${m.min_minutes}+ minutes (for fouls, cards and goals conceded, fewer is better). The position score is a weighted average of its skills (core skills count double, minor ones half); tackles, interceptions, blocks and passes are adjusted for possession in the score, while all figures shown are the real ones. Players with ${m.pool_min_minutes} to ${m.min_minutes - 1} minutes are scored against the same bar but marked as indicative. Club figures are per match; rank 1 = best in the league.</p>
     <p>Data: API-Football, updated ${esc(m.date)}. Match rating = API-Football's own match rating. Positions come from the line-ups. Not included: expected goals per player, distance run, sprints and market values. An independent analysis by ${esc(m.author)}, not affiliated with the league or its clubs.</p>`;
-  const a = player(88), b = player(381830);   // opening example: Schrijvers vs De Vlieger
+  const a = player(picks.players[0]), b = player(picks.players[1]);   // JPL: Schrijvers vs De Vlieger
   if (a && b && a.pos === b.pos) { S.a = a; S.b = b; S.pos = a.pos; } else { syncPos("M"); }
   fromHash();
   let seen = false; try { seen = localStorage.getItem("oa-dossier-hint") === "1"; } catch (e) {}
