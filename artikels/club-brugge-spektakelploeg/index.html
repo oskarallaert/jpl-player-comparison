@@ -240,9 +240,7 @@ function topChart(key, d) {
 }
 
 // 2b. Scatter: xG for (x) vs xG against (y) per team, logos as markers
-// featured: {team name: label position (above/below/left/right)} - on a phone only these teams (and Club Brugge)
-// keep their logo plus a name label; the others become small dots there. Without featured: logos for all.
-function scatterChart(key, d, featured) {
+function scatterChart(key, d) {
   const P = PHONE(), id = "scatter-" + key, ts = d.teams;
   const W = P ? 340 : 800, H = P ? 460 : 540, L = P ? 52 : 52, R = P ? 8 : 18, T = 18, B = 48;
   const xs = ts.map(t => t.for), ys = ts.map(t => t.against);
@@ -263,24 +261,10 @@ function scatterChart(key, d, featured) {
   s += `<text class="corner" x="${L + 10}" y="${T + 20}">Zwak</text>`;
   s += `<text class="corner" x="${L + 10}" y="${H - B - 12}">Gesloten</text>`;
   TIPS[id] = [];
-  const dotsOnly = t => P && featured && !t.highlight && !(t.name in featured);
-  const order = t => t.highlight ? 2 : dotsOnly(t) ? 0 : 1;   // dots first, then logos, Club Brugge on top
-  ts.map((t, i) => i).sort((a, b) => order(ts[a]) - order(ts[b])).forEach(i => {
+  ts.map((t, i) => i).sort((a, b) => ts[a].highlight - ts[b].highlight).forEach(i => {   // Club Brugge drawn last = on top
     const t = ts[i], cx = x(t.for), cy = y(t.against);
     const r = t.highlight ? (P ? 16 : 17) : 12;
-    if (dotsOnly(t)) {
-      s += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--ink3)" opacity=".75"/>`;
-    } else {
-      s += chip(t.logo, cx, cy, r, t.highlight);
-      if (P && featured && !t.highlight) {   // the other named teams get a small label too
-        const pos = featured[t.name], name = esc(short(t.name));
-        const [lx, ly, anchor] = {above: [cx, cy - r - 6, "middle"], below: [cx, cy + r + 15, "middle"],
-                                  left: [cx - r - 6, cy + 4.5, "end"], right: [cx + r + 6, cy + 4.5, "start"]}[pos] || [cx + r + 6, cy + 4.5, "start"];
-        // keep labels inside the plot: near the right edge, end-align at the edge
-        const edge = anchor === "middle" && lx + 45 > W - R;
-        s += `<text class="tick" style="fill:var(--ink2)" x="${edge ? W - R - 2 : lx}" y="${ly}" text-anchor="${edge ? "end" : anchor}">${name}</text>`;
-      }
-    }
+    s += chip(t.logo, cx, cy, r, t.highlight);
     if (t.highlight) s += cx > W - 130 ? `<text class="name hl" x="${cx - r - 10}" y="${cy + 5}" text-anchor="end">Club Brugge</text>` : `<text class="name hl" x="${cx + r + 10}" y="${cy + 5}">Club Brugge</text>`;
     s += `<circle class="hit" data-c="${id}" data-i="${i}" cx="${cx}" cy="${cy}" r="15"/>`;
     TIPS[id].push(`<b>${esc(t.name)}</b> · ${t.matches} wedstrijden<br>xG voor ${f2(t.for)} · xG tegen ${f2(t.against)} per wedstrijd`);
@@ -436,9 +420,7 @@ document.addEventListener("mousemove", e => {
 const U = DATA.comps.ucl, J = DATA.comps.jpl, S = DATA.ucl_story;
 function drawCharts() {
   $("fig-top").innerHTML = topChart("ucl", U);
-  // on a phone only the teams named in the text keep their logo (the rest become dots, so the chart stays readable)
-  $("fig-scatter").innerHTML = scatterChart("ucl", U,
-    {"Real Madrid": "above", "Barcelona": "below", "Liverpool": "left", "Sabah FA": "right", "Slovan Bratislava": "right"});
+  $("fig-scatter").innerHTML = scatterChart("ucl", U);
   $("fig-matches").innerHTML = matchChart("ucl", U);
   $("fig-cum").innerHTML = cumulativeChart("ucl", U);
 }
