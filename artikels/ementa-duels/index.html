@@ -78,8 +78,8 @@ th,td{text-align:right;padding:7px 8px;border-bottom:1px solid rgba(255,255,255,
 .pc{width:300px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 14px 36px rgba(4,20,20,.35);font:13px/1.35 var(--body);color:var(--navy)}
 .pc-top{display:flex;gap:13px;align-items:center;padding:14px 16px 13px;background:linear-gradient(135deg,#0d2b2b,#123b3a);color:#fff}
 .pc.hl .pc-top{background:linear-gradient(135deg,#0d2b2b,#106049)}
-.pc-ring{flex:none;width:64px;height:64px;border-radius:50%;padding:3px}
-.pc-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#e6ebea;display:block;border:2px solid #0d2b2b}
+.pc-ring{flex:none;width:64px;height:64px;border-radius:50%}
+.pc-ring img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#e6ebea;display:block}
 .pc-id{min-width:0}
 .pc-name{font:800 17px/1.15 var(--head);letter-spacing:-.01em}
 .pc-club{display:flex;align-items:center;gap:6px;margin-top:5px;font-weight:600;font-size:13px}
@@ -371,14 +371,14 @@ document.addEventListener("mousemove", e => {
 });
 
 // player's face in a circle, ringed by the two club colours (left half main colour, right half second colour)
-function face(uid, p, cx, cy, r) {
+function face(uid, p, cx, cy, r, plain) {
   const w = r > 15 ? 4 : 3, R = r + w / 2, c1 = p.color || "#9aa8a6", c2 = p.accent || c1;
   return `<clipPath id="f${uid}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`
     + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#dfe5e4"/>`
     + (DATA.photos[p.id] ? `<image href="${DATA.photos[p.id]}" x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" clip-path="url(#f${uid})" preserveAspectRatio="xMidYMid slice"/>` : "")
-    + `<path d="M${cx} ${cy - R}A${R} ${R} 0 0 0 ${cx} ${cy + R}" fill="none" stroke="${c1}" stroke-width="${w}"/>`
+    + (plain ? "" : `<path d="M${cx} ${cy - R}A${R} ${R} 0 0 0 ${cx} ${cy + R}" fill="none" stroke="${c1}" stroke-width="${w}"/>`
     + `<path d="M${cx} ${cy - R}A${R} ${R} 0 0 1 ${cx} ${cy + R}" fill="none" stroke="${c2}" stroke-width="${w}"/>`
-    + (p.highlight ? `<circle cx="${cx}" cy="${cy}" r="${R + w / 2 + 4}" fill="none" stroke="var(--for)" stroke-width="2.5"/>` : "");
+    + (p.highlight ? `<circle cx="${cx}" cy="${cy}" r="${R + w / 2 + 4}" fill="none" stroke="var(--for)" stroke-width="2.5"/>` : ""));
 }
 
 // Dutch ordinals: 1ste, 2de, 3de ... 8ste ... 19de, 20ste
@@ -406,7 +406,6 @@ const AXES = {
 // Hover card: photo ringed in the club colours, name, club, four tiles, bars with rank in the comparison group
 function playerCard(p, pool, bars, foot) {
   const photo = DATA.photos[p.id], logo = DATA.logos[p.team_id];
-  const c1 = p.highlight ? "#2ee59d" : p.color || "#c9d3d8", c2 = p.highlight ? "#2ee59d" : p.accent || p.color || "#c9d3d8";
   const tile = (v, label) => `<div><b>${v ?? "–"}</b><span>${label}</span></div>`;
   const bar = k => {
     const max = Math.max(...pool.map(q => q[k])), r = 1 + pool.filter(q => q[k] > p[k]).length;
@@ -416,7 +415,7 @@ function playerCard(p, pool, bars, foot) {
   const extra = foot.kind === "duels" ? `${p.won} van ${p.duels} duels · ${p.fouls} fouten gekregen` : `${p.kp} key passes`;
   return `<div class="pc${p.highlight ? " hl" : ""}">
     <div class="pc-top">
-      <div class="pc-ring" style="background:conic-gradient(${c2} 0 50%, ${c1} 0)">${photo ? `<img src="${photo}" alt="">` : ""}</div>
+      <div class="pc-ring">${photo ? `<img src="${photo}" alt="">` : ""}</div>
       <div class="pc-id"><div class="pc-name">${esc(p.name)}</div>
         <div class="pc-club">${logo ? `<img src="${logo}" alt="">` : ""}${esc(p.team)}</div>
         <div class="pc-lg">${POS[p.pos] ? POS[p.pos] + " · " : ""}${esc(p.league)}</div></div>
@@ -475,12 +474,11 @@ function scatter(key, ps, o) {
 
 // Hover card for a duo: both faces with an arrow, club, four tiles, and every goal they made together
 function duoCard(d) {
-  const ring = (id, hl) => { const c1 = hl ? "#2ee59d" : d.color || "#c9d3d8", c2 = hl ? "#2ee59d" : d.accent || d.color || "#c9d3d8";
-    return `<div class="pc-ring" style="background:conic-gradient(${c2} 0 50%, ${c1} 0)">${DATA.photos[id] ? `<img src="${DATA.photos[id]}" alt="">` : ""}</div>`; };
+  const ring = id => `<div class="pc-ring">${DATA.photos[id] ? `<img src="${DATA.photos[id]}" alt="">` : ""}</div>`;
   const logo = DATA.logos[d.team_id], share = d.scorer.goals ? Math.round(d.n / d.scorer.goals * 100) : null;
   const tile = (v, label) => `<div><b>${v ?? "–"}</b><span>${label}</span></div>`;
   return `<div class="pc duo${d.highlight ? " hl" : ""}">
-    <div class="pc-top"><div class="dc-faces">${ring(d.assister.id, d.highlight)}<span class="dc-arrow">→</span>${ring(d.scorer.id, d.highlight)}</div>
+    <div class="pc-top"><div class="dc-faces">${ring(d.assister.id)}<span class="dc-arrow">→</span>${ring(d.scorer.id)}</div>
       <div class="pc-id"><div class="pc-name" style="font-size:15px">${esc(d.assister.name)} → ${esc(d.scorer.name)}</div>
         <div class="pc-club">${logo ? `<img src="${logo}" alt="">` : ""}${esc(d.team)}</div><div class="pc-lg">${esc(d.league)}</div></div></div>
     <div class="pc-tiles">${tile(d.n, "samen")}${tile(d.assister.assists, "assists")}${tile(d.scorer.goals, "goals")}${tile(share === null ? null : share + "%", "aandeel")}</div>
@@ -503,8 +501,8 @@ function duoBars(key, duos, o) {
     const pa = {id: d.assister.id, color: d.color, accent: d.accent, highlight: d.highlight}, ps = {...pa, id: d.scorer.id};
     if (d.highlight) s += `<rect x="0" y="${y + 2}" width="${W}" height="${rowH - 4}" rx="10" fill="var(--band)"/><rect x="0" y="${y + 8}" width="3" height="${rowH - 16}" rx="1.5" fill="var(--for)"/>`;
     const f1x = P ? 34 : 52, f2x = f1x + (P ? 34 : 44);
-    s += `<text class="tick" x="${P ? 8 : 14}" y="${cyF + 4}">${rank}</text>` + face(id + "a" + i, pa, f1x, cyF, r);
-    s += `<text class="tick" x="${(f1x + f2x) / 2}" y="${cyF + 4}" text-anchor="middle" style="fill:var(--for);font-weight:800">→</text>` + face(id + "s" + i, ps, f2x, cyF, r);
+    s += `<text class="tick" x="${P ? 8 : 14}" y="${cyF + 4}">${rank}</text>` + face(id + "a" + i, pa, f1x, cyF, r, true);
+    s += `<text class="tick" x="${(f1x + f2x) / 2}" y="${cyF + 4}" text-anchor="middle" style="fill:var(--for);font-weight:800">→</text>` + face(id + "s" + i, ps, f2x, cyF, r, true);
     const tx = f2x + r + 12, nm = `${esc(d.assister.name)} → ${esc(d.scorer.name)}`;
     if (P) s += `<text class="name${d.highlight ? " hl" : ""}" style="font-size:13.5px" x="${tx}" y="${cyF - 1}">${nm}</text><text class="sub2" x="${tx}" y="${cyF + 14}">${esc(d.team)}</text>`;
     else s += `<text class="name${d.highlight ? " hl" : ""}" x="${tx}" y="${cyF - 2}">${nm}</text><text class="sub2" x="${tx}" y="${cyF + 15}">${esc(d.team)} · ${esc(d.league)}</text>`;
@@ -534,7 +532,7 @@ function assistBars(key, pool, o) {
     const y = top0 + i * rowH, rank = 1 + sorted.filter(q => q.assists > p.assists).length;
     const bh = 22, by = P ? y + 34 : y + (rowH - bh) / 2, cyF = P ? y + 17 : y + rowH / 2;
     if (p.highlight) s += `<rect x="0" y="${y + 2}" width="${W}" height="${rowH - 4}" rx="10" fill="var(--band)"/><rect x="0" y="${y + 8}" width="3" height="${rowH - 16}" rx="1.5" fill="var(--for)"/>`;
-    s += `<text class="tick" x="${P ? 8 : 14}" y="${cyF + 4}">${rank}</text>` + face(id + i, p, P ? 38 : 56, cyF, P ? 12 : 17);
+    s += `<text class="tick" x="${P ? 8 : 14}" y="${cyF + 4}">${rank}</text>` + face(id + i, p, P ? 38 : 56, cyF, P ? 12 : 17, true);
     if (P) s += `<text class="name${p.highlight ? " hl" : ""}" x="60" y="${cyF + 5}">${esc(p.name)} <tspan class="sub2">${esc(p.team)}</tspan></text>`;
     else s += `<text class="name${p.highlight ? " hl" : ""}" x="86" y="${cyF - 2}">${esc(p.name)}</text><text class="sub2" x="86" y="${cyF + 15}">${esc(p.team)} · ${POS[p.pos] || ""}</text>`;
     s += hbar(L, x(p.assists), by, bh, p.highlight ? "var(--for)" : "var(--against)", true);
