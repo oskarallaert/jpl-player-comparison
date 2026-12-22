@@ -278,7 +278,7 @@ function scatterChart(key, d) {
     s += chip(t.logo, cx, cy, r, t.highlight);
     if (t.highlight) s += cx > W - 130 ? `<text class="name hl" x="${cx - r - 10}" y="${cy + 5}" text-anchor="end">Club Brugge</text>` : `<text class="name hl" x="${cx + r + 10}" y="${cy + 5}">Club Brugge</text>`;
     s += `<circle class="hit" data-c="${id}" data-i="${i}" cx="${cx}" cy="${cy}" r="15"/>`;
-    TIPS[id].push(`<b>${esc(t.name)}</b> · ${t.matches} wedstrijden<br>xG voor ${f2(t.for)} · xG tegen ${f2(t.against)} per wedstrijd`);
+    TIPS[id][i] = `<b>${esc(t.name)}</b> · ${t.matches} wedstrijden<br>xG voor ${f2(t.for)} · xG tegen ${f2(t.against)} per wedstrijd`;   // by data index: dots are drawn in another order
   });
   s += "</svg>";
   const table = `<table><thead><tr><th>Ploeg</th><th></th><th>xG voor</th><th>xG tegen</th><th>Wedstr.</th></tr></thead><tbody>`
