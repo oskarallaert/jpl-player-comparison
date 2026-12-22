@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Anosike Ementa (Zulte Waregem, 2m02) wint meer duels per 90 minuten dan elke andere spits in de Jupiler Pro League en in de acht sterkste Europese competities.">
+<meta name="description" content="Anosike Ementa (Zulte Waregem, 2m02) wint meer duels en lokt meer fouten uit dan elke andere spits in de Jupiler Pro League en in de acht sterkste Europese competities.">
 <meta property="og:type" content="article">
-<meta property="og:title" content="De toren van Waregem: Anosike Ementa in de duels">
-<meta property="og:description" content="Anosike Ementa (Zulte Waregem, 2m02) wint meer duels per 90 minuten dan elke andere spits in de Jupiler Pro League en in de acht sterkste Europese competities.">
+<meta property="og:title" content="De toren van Waregem: Anosike Ementa">
+<meta property="og:description" content="Anosike Ementa (Zulte Waregem, 2m02) wint meer duels en lokt meer fouten uit dan elke andere spits in de Jupiler Pro League en in de acht sterkste Europese competities.">
 <meta property="og:url" content="https://oskarallaert.github.io/jpl-player-comparison/artikels/ementa-duels/">
-<title>De toren van Waregem: Anosike Ementa in de duels</title>
+<title>De toren van Waregem: Anosike Ementa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,500;0,700;0,800;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -448,17 +448,11 @@ function duelChart(key, d, o) {
 
 const D = DATA;
 const draw = () => { $("charts").innerHTML =
-  duelChart("jpl", D.jpl, {logos: true, faces: true, kicker: "Duels · Jupiler Pro League", title: "Niemand wint zoveel duels als Ementa",
-    sub: "Alle {n} spitsen met minstens 50% van de minuten van hun ploeg: gewonnen duels per 90 minuten en het percentage gewonnen duels. De rand rond elke speler toont de clubkleuren.",
-    aria: "Spitsen in de Jupiler Pro League: gewonnen duels per 90 tegenover percentage gewonnen", label: []})
-  + duelChart("top10", D.top10, {logos: false, kicker: "Duels · de 8 sterkste competities", title: "Ook in Europa staat hij bovenaan",
-    sub: "{n} spitsen uit de acht hoogst gerangschikte competities volgens de UEFA-coëfficiënt (Engeland, Italië, Spanje, Duitsland, Frankrijk, Portugal, België en Nederland), minstens 50% van de minuten van hun ploeg.",
-    aria: "Spitsen in acht Europese competities: gewonnen duels per 90 tegenover percentage gewonnen", label: ["I. Matanović", "T. Arokodare", "A. Ndoye"]})
-  + duelChart("jplF", D.jpl, {y: "fouls90", logos: true, faces: true, kicker: "Gekregen fouten · Jupiler Pro League", title: "Verdedigers krijgen hem enkel met een fout gestopt",
-    sub: "Dezelfde {n} spitsen: gewonnen duels per 90 minuten tegenover het aantal fouten dat ze per 90 minuten uitlokken.",
+  duelChart("jplF", D.jpl, {y: "fouls90", logos: true, faces: true, kicker: "Gekregen fouten · Jupiler Pro League", title: "Verdedigers krijgen hem enkel met een fout gestopt",
+    sub: "Alle {n} spitsen met minstens 50% van de minuten van hun ploeg: gewonnen duels per 90 minuten tegenover het aantal fouten dat ze per 90 minuten uitlokken. De rand rond elke speler toont de clubkleuren.",
     aria: "Spitsen in de Jupiler Pro League: gewonnen duels per 90 tegenover gekregen fouten per 90", label: []})
   + duelChart("top10F", D.top10, {y: "fouls90", logos: false, kicker: "Gekregen fouten · de 8 sterkste competities", title: "Niemand in Europa lokt meer fouten uit",
-    sub: "Dezelfde {n} spitsen uit de acht sterkste competities: gewonnen duels per 90 minuten tegenover gekregen fouten per 90 minuten.",
+    sub: "{n} spitsen uit de acht hoogst gerangschikte competities volgens de UEFA-coëfficiënt (Engeland, Italië, Spanje, Duitsland, Frankrijk, Portugal, België en Nederland), minstens 50% van de minuten van hun ploeg: gewonnen duels per 90 minuten tegenover gekregen fouten per 90 minuten.",
     aria: "Spitsen in acht Europese competities: gewonnen duels per 90 tegenover gekregen fouten per 90", label: ["M. Lohunanu-Mbasi", "Tamble Monteiro", "M. Bülter", "I. Matanović"]}); };
 draw(); redrawOnPhoneSwitch(draw);
 
