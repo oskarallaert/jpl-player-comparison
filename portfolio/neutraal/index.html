@@ -9,7 +9,7 @@
 <meta property="og:title" content="Oskar Allaert · Voetbalanalyse met data">
 <meta property="og:description" content="Data-analyses over het Belgische en Europese voetbal en een interactief dossier over de Jupiler Pro League.">
 <meta property="og:url" content="https://oskarallaert.github.io/jpl-player-comparison/portfolio/neutraal/">
-<meta property="og:image" content="https://oskarallaert.github.io/jpl-player-comparison/portfolio/neutraal/ementa-duels/hero.png?v=202612282130">
+<meta property="og:image" content="https://oskarallaert.github.io/jpl-player-comparison/portfolio/neutraal/ementa-duels/hero.png?v=202612282143">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,700;0,800;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -22,7 +22,13 @@ a{color:inherit}
 .top b{font:900 16px Archivo;letter-spacing:.02em}
 .top span{color:#b9bbdc}
 .wrap{max-width:1040px;margin:0 auto;padding:0 20px 72px}
-header{padding:56px 0 30px;max-width:720px}
+header{padding:56px 0 30px;display:flex;align-items:center;gap:44px}
+.head-txt{max-width:700px}
+.me{width:184px;height:184px;border-radius:50%;object-fit:cover;flex:none;margin-left:auto;box-shadow:0 0 0 6px #fff,0 14px 40px rgba(11,12,46,.14)}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.links a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:600 14.5px Inter;padding:9px 15px;border-radius:999px;border:1px solid rgba(11,12,46,.18);background:rgba(255,255,255,.6)}
+.links a:hover{border-color:currentColor}
+.links svg{width:16px;height:16px;flex:none}
 .tag{display:inline-block;background:var(--for);color:var(--navy);font:italic 900 12px Archivo;text-transform:uppercase;letter-spacing:.06em;padding:6px 12px;border-radius:999px}
 h1{font:italic 900 clamp(28px,8vw,60px)/1.02 Archivo;text-transform:uppercase;letter-spacing:-.01em;margin:18px 0 18px}
 .intro{font:500 20px/1.5 Inter;color:var(--navy2);margin:0}
@@ -57,7 +63,8 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid rgba(11,12,46,.12);
   .feature img{height:auto;aspect-ratio:1200/630}
   .feature .txt{padding:22px 22px 24px}
   .grid,.about{grid-template-columns:1fr}
-  header{padding-top:40px}
+  header{padding-top:36px;flex-direction:column-reverse;align-items:flex-start;gap:22px}
+  .me{width:112px;height:112px;margin-left:0}
 }
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -93,14 +100,22 @@ footer{border-color:#e2e2e2;color:#8a857f}
 
 <main class="wrap">
   <header>
+    <div class="head-txt">
     <span class="tag">Portfolio</span>
     <h1>Voetbalanalyse met data</h1>
     <p class="intro">Ik zoek de verhalen achter de cijfers van het Belgische en Europese voetbal. Hier vind je mijn recentste analyses en een interactief dossier over de Jupiler Pro League. Alles is zelf gebouwd, van het verzamelen van de data tot de grafieken.</p>
+    <div class="links">
+      <a href="mailto:oskar.allaert@gmail.com"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>oskar.allaert@gmail.com</a>
+      <a href="tel:+32471493336"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>+32 471 49 33 36</a>
+      <a href="https://www.linkedin.com/in/oskar-allaert-06b6b21bb/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>LinkedIn</a>
+    </div>
+    </div>
+    <img class="me" src="../oskar.jpg" alt="Oskar Allaert">
   </header>
 
   <h2>Artikels</h2>
   <a class="feature" href="./ementa-duels/">
-    <img src="./ementa-duels/hero.png?v=202612282130" alt="Anosike Ementa (2m02) naast Mofokeng, Tresoldi, Kane en NBA-speler Camara">
+    <img src="./ementa-duels/hero.png?v=202612282143" alt="Anosike Ementa (2m02) naast Mofokeng, Tresoldi, Kane en NBA-speler Camara">
     <div class="txt">
       <div class="kick">Spelersportret · Jupiler Pro League</div>
       <h3>Anosike Ementa: een unieke voetballer in het lichaam van een NBA-speler</h3>
@@ -110,7 +125,7 @@ footer{border-color:#e2e2e2;color:#8a857f}
   </a>
 
   <a class="feature" href="./club-brugge-spektakelploeg/">
-    <img src="./club-brugge-spektakelploeg/hero.png?v=202612282130" style="background:#1f2321" alt="Club Brugge: 4,85 expected goals per Champions League-wedstrijd">
+    <img src="./club-brugge-spektakelploeg/hero.png?v=202612282143" style="background:#1f2321" alt="Club Brugge: 4,85 expected goals per Champions League-wedstrijd">
     <div class="txt">
       <div class="kick">xG-analyse · Champions League</div>
       <h3>Club Brugge in de Champions League: de spektakelploeg bij uitstek</h3>
@@ -138,7 +153,7 @@ footer{border-color:#e2e2e2;color:#8a857f}
     <div><b>Grafieken</b><span>Zelf ontworpen, interactieve grafieken die ook op gsm werken, plus PDF-rapporten per ploeg en speler.</span></div>
   </div>
 
-  <footer>Oskar Allaert · Football analytics</footer>
+  <footer>Oskar Allaert · Football analytics · <a href="mailto:oskar.allaert@gmail.com">oskar.allaert@gmail.com</a> · <a href="tel:+32471493336">+32 471 49 33 36</a> · <a href="https://www.linkedin.com/in/oskar-allaert-06b6b21bb/" target="_blank" rel="noopener">LinkedIn</a></footer>
 </main>
 </body>
 </html>
