@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oskar Allaert · Voetbalanalyse met data</title>
+<meta name="description" content="Portfolio van Oskar Allaert: data-analyses over het Belgische en Europese voetbal en een interactief dossier over de Jupiler Pro League.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Oskar Allaert · Voetbalanalyse met data">
+<meta property="og:description" content="Data-analyses over het Belgische en Europese voetbal en een interactief dossier over de Jupiler Pro League.">
+<meta property="og:url" content="https://oskarallaert.github.io/jpl-player-comparison/portfolio/dazn/">
+<meta property="og:image" content="https://oskarallaert.github.io/jpl-player-comparison/portfolio/dazn/ementa-duels/hero.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,700;0,800;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b0c2e;--navy2:#4a4c6e;--bg:#faf6ec;--grad:linear-gradient(90deg,#18d1c4,#35e27a);--for:#2ee59d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--navy);font:400 17px/1.6 Inter,sans-serif}
+a{color:inherit}
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:16px 24px;font:500 14px Inter}
+.top i{width:8px;height:22px;border-radius:3px;background:var(--grad);transform:skew(-14deg)}
+.top b{font:900 16px Archivo;letter-spacing:.02em}
+.top span{color:#b9bbdc}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px 72px}
+header{padding:56px 0 30px;max-width:720px}
+.tag{display:inline-block;background:var(--for);color:var(--navy);font:italic 900 12px Archivo;text-transform:uppercase;letter-spacing:.06em;padding:6px 12px;border-radius:999px}
+h1{font:italic 900 clamp(28px,8vw,60px)/1.02 Archivo;text-transform:uppercase;letter-spacing:-.01em;margin:18px 0 18px}
+.intro{font:500 20px/1.5 Inter;color:var(--navy2);margin:0}
+h2{font:800 14px Archivo;text-transform:uppercase;letter-spacing:.08em;color:var(--navy2);margin:40px 0 16px}
+.feature{display:grid;grid-template-columns:1.35fr 1fr;gap:0;background:#fff;border-radius:22px;overflow:hidden;text-decoration:none;
+ box-shadow:0 1px 0 rgba(11,12,46,.06),0 14px 40px rgba(11,12,46,.08);transition:transform .15s,box-shadow .15s}
+.feature+.feature{margin-top:22px}
+.feature img{width:100%;height:100%;object-fit:contain;display:block;background:#0e1013}
+.feature .txt{padding:28px 30px;display:flex;flex-direction:column;justify-content:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.card{background:#fff;border-radius:20px;overflow:hidden;text-decoration:none;display:flex;flex-direction:column;
+ box-shadow:0 1px 0 rgba(11,12,46,.06),0 14px 40px rgba(11,12,46,.08);transition:transform .15s,box-shadow .15s}
+.card img{width:100%;aspect-ratio:1200/630;object-fit:cover;object-position:top;display:block;border-bottom:1px solid rgba(11,12,46,.08)}
+.card .txt{padding:22px 24px 24px;display:flex;flex-direction:column;flex:1}
+.feature:hover,.card:hover{transform:translateY(-3px);box-shadow:0 1px 0 rgba(11,12,46,.06),0 20px 50px rgba(11,12,46,.14)}
+.kick{font:italic 900 12px Archivo;text-transform:uppercase;letter-spacing:.07em;color:#0fa08a;margin-bottom:8px}
+h3{font:800 24px/1.18 Archivo;margin:0 0 10px;letter-spacing:-.01em}
+.feature h3{font-size:28px}
+.txt p{margin:0 0 16px;color:var(--navy2);font-size:16px;line-height:1.55}
+.meta{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13.5px;color:var(--navy2)}
+.go{font:700 14.5px Inter;color:var(--navy);white-space:nowrap}
+.go::after{content:" →"}
+.extra{font-size:14px;color:var(--navy2);margin:-6px 0 16px}
+.extra a{font-weight:600}
+.about{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:6px}
+.about div{background:var(--navy);color:#fff;border-radius:16px;padding:18px 20px}
+.about b{display:block;font:italic 900 18px Archivo;margin-bottom:6px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.about span{font-size:14.5px;color:#c5c7e2;line-height:1.5}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid rgba(11,12,46,.12);font-size:14px;color:var(--navy2)}
+@media (max-width:780px){
+  .feature{grid-template-columns:1fr}
+  .feature img{height:auto;aspect-ratio:1200/630}
+  .feature .txt{padding:22px 22px 24px}
+  .grid,.about{grid-template-columns:1fr}
+  header{padding-top:40px}
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#ffffff;--navy2:#a9b0b8;--bg:#0c0d0f;--grad:linear-gradient(90deg,#f7ff1a,#f7ff1a);--for:#f7ff1a}
+body{font-family:Barlow,system-ui,sans-serif;color:#e8eaed}
+.top{background:#000;border-bottom:1px solid rgba(255,255,255,.08);font-family:Barlow}
+.top i{background:#f7ff1a;transform:none;border-radius:2px} .top b{font:800 17px 'Barlow Semi Condensed'} .top span{color:#a9b0b8}
+.tag{background:#f7ff1a;color:#0c0d0f;font:700 13px 'Barlow Semi Condensed';font-style:normal;border-radius:4px;letter-spacing:.04em}
+h1{font:700 clamp(34px,8vw,64px)/1.02 'Barlow Semi Condensed';font-style:normal;text-transform:none;color:#fff}
+.intro{font-family:Barlow;color:#c9ced4}
+h2{font:700 15px 'Barlow Semi Condensed';color:#a9b0b8}
+.feature{background:#1a1d22;border-radius:8px;box-shadow:none;border:1px solid rgba(255,255,255,.06)}
+.feature:hover{box-shadow:0 0 0 2px #f7ff1a;transform:none}
+.kick{color:#f7ff1a;font:700 13px 'Barlow Semi Condensed';font-style:normal;letter-spacing:.06em}
+h3,.feature h3{font-family:'Barlow Semi Condensed';font-weight:700;color:#fff;font-size:30px}
+.txt p{color:#c9ced4;font-family:Barlow;font-size:16.5px}
+.meta{color:#a9b0b8}
+.go{background:#fff;color:#0c0d0f;padding:9px 18px;border-radius:4px;font:700 14.5px Barlow}
+.go::after{content:""}
+.extra{color:#a9b0b8} .extra a{color:#fff}
+.about div{background:#1a1d22;border:1px solid rgba(255,255,255,.06);border-radius:8px}
+.about b{background:none;-webkit-text-fill-color:#f7ff1a;color:#f7ff1a;font:700 20px 'Barlow Semi Condensed';font-style:normal}
+.about span{color:#c9ced4;font-family:Barlow}
+footer{border-color:rgba(255,255,255,.12);color:#a9b0b8}
+</style>
+</head>
+<body>
+<div class="top"><i></i><b>OSKAR ALLAERT</b><span>Football analytics</span></div>
+
+<main class="wrap">
+  <header>
+    <span class="tag">Portfolio</span>
+    <h1>Voetbalanalyse met data</h1>
+    <p class="intro">Ik zoek de verhalen achter de cijfers van het Belgische en Europese voetbal. Hier vind je mijn recentste analyses en een interactief dossier over de Jupiler Pro League. Alles is zelf gebouwd, van het verzamelen van de data tot de grafieken.</p>
+  </header>
+
+  <h2>Artikels</h2>
+  <a class="feature" href="./ementa-duels/">
+    <img src="./ementa-duels/hero.png" alt="Anosike Ementa (2m02) naast Mofokeng, Tresoldi, Kane en NBA-speler Camara">
+    <div class="txt">
+      <div class="kick">Spelersportret · Jupiler Pro League</div>
+      <h3>Anosike Ementa: een unieke voetballer in het lichaam van een NBA-speler</h3>
+      <p>Met zijn 2m02 is hij de grootste spits van Europa, maar vooral zijn speelstijl valt op: geen spits in de acht sterkste competities wint meer duels, en niemand in de Jupiler Pro League geeft meer assists.</p>
+      <div class="meta"><span>28 december 2026</span><span class="go">Lees het artikel</span></div>
+    </div>
+  </a>
+
+  <a class="feature" href="./club-brugge-spektakelploeg/">
+    <img src="./club-brugge-spektakelploeg/hero.png" style="background:#121418" alt="Club Brugge: 4,85 expected goals per Champions League-wedstrijd">
+    <div class="txt">
+      <div class="kick">xG-analyse · Champions League</div>
+      <h3>Club Brugge in de Champions League: de spektakelploeg bij uitstek</h3>
+      <p>Geen enkele ploeg in de Champions League speelt zo open als Club Brugge. Expected goals tonen waarom elke wedstrijd van blauw-zwart spektakel belooft.</p>
+      <div class="meta"><span>16 december 2026</span><span class="go">Lees het artikel</span></div>
+    </div>
+  </a>
+
+  <h2>Interactief dossier</h2>
+  <a class="feature" href="../../">
+    <img src="../dossier.png" style="background:#fff" alt="Interactief dossier over de Jupiler Pro League: klassement, ploegen en spelers">
+    <div class="txt">
+      <div class="kick">Jupiler Pro League · elke week bijgewerkt</div>
+      <h3>Jupiler Pro League: competitie, ploegen en spelers</h3>
+      <p>Een interactief rapport over het lopende seizoen: de titelstrijd, de vorm van elke ploeg, scores per speler en positie, en twee spelers naast elkaar vergelijken. Elke maandag automatisch bijgewerkt.</p>
+      <div class="meta"><span>Engelstalig</span><span class="go">Open het dossier</span></div>
+    </div>
+  </a>
+  <p class="extra" style="margin-top:16px">Hetzelfde dossier bestaat ook voor andere competities: <a href="../../all-competitions/">alle competities</a> · <a href="../../premier-league/">Premier League</a> · <a href="../../laliga/">LaLiga</a> · <a href="../../serie-a/">Serie A</a> · <a href="../../champions-league/">Champions League</a> · <a href="../../europa-league/">Europa League</a></p>
+
+  <h2>Hoe het gemaakt is</h2>
+  <div class="about">
+    <div><b>Data</b><span>Wedstrijd-, ploeg- en spelersstatistieken van 20 competities via API-Football, opgeslagen in een eigen database.</span></div>
+    <div><b>Analyse</b><span>Python en pandas: spelersscores per positie, vergelijkingen tussen competities, gelijkaardige spelers.</span></div>
+    <div><b>Grafieken</b><span>Zelf ontworpen, interactieve grafieken die ook op gsm werken, plus PDF-rapporten per ploeg en speler.</span></div>
+  </div>
+
+  <footer>Oskar Allaert · Football analytics</footer>
+</main>
+</body>
+</html>
