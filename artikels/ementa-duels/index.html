@@ -529,7 +529,7 @@ const med = a => { const s = a.slice().sort((p, q) => p - q), n = s.length; retu
 // o: x, y (keys of AXES), corners {tl, tr, bl, br}, band ("tr" or "tl": the shaded quadrant), bars + foot for the card
 function scatter(key, ps, o) {
   const P = PHONE(), id = "sc-" + key, X = AXES[o.x], Y = AXES[o.y];
-  const W = P ? 340 : 800, H = P ? 460 : 540, L = 52, R = P ? 10 : 18, T = 18, B = 48;
+  const W = P ? 340 : 800, H = P ? (o.faces ? 520 : 460) : 540, L = 52, R = P ? 10 : 18, T = 18, B = 48;
   const xs = ps.map(p => p[o.x]), ys = ps.map(p => p[o.y]);
   const lo = (a, A) => { const v = Math.floor((Math.min(...a) - A.pad) / A.step) * A.step; return v >= 0 ? v : -Math.min(A.pad, 0.2); }, hi = (a, A) => Math.ceil((Math.max(...a) + A.pad) / A.step) * A.step;
   const x0 = lo(xs, X), x1 = hi(xs, X), y0 = lo(ys, Y), y1 = hi(ys, Y);
@@ -545,18 +545,24 @@ function scatter(key, ps, o) {
   s += `<line x1="${x(mx)}" x2="${x(mx)}" y1="${T}" y2="${H - B}" stroke="var(--axis)" stroke-dasharray="4 5"/><line x1="${L}" x2="${W - R}" y1="${y(my)}" y2="${y(my)}" stroke="var(--axis)" stroke-dasharray="4 5"/>`;
   s += `<text class="tick" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${X.axis}</text>`;
   s += `<text class="tick" transform="translate(${P ? 10 : 14} ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${Y.axis}</text>`;
-  const c = o.corners || {}, hot = o.band || "tr";
+  const hot = o.band || "tr", c = P ? {[hot]: (o.cornersPhone || {})[hot] || (o.corners || {})[hot]} : (o.corners || {});
   const corner = (k, xx, yy, anchor) => c[k] ? `<text class="corner"${k === hot ? ' style="fill:var(--for)"' : ""} x="${xx}" y="${yy}" text-anchor="${anchor}">${c[k]}</text>` : "";
   s += corner("tl", L + 10, T + 20, "start") + corner("tr", W - R - 10, T + 20, "end") + corner("bl", L + 10, H - B - 12, "start") + corner("br", W - R - 10, H - B - 12, "end");
   TIPS[id] = [];   // indexed by the player's place in the data (dots are drawn in another order)
   ps.map((p, i) => i).sort((a, b) => ps[a].highlight - ps[b].highlight).forEach(i => {
     const p = ps[i], cx = x(p[o.x]), cy = y(p[o.y]);
-    if (o.faces) s += face(id + i, p, cx, cy, p.highlight ? (P ? 18 : 21) : (P ? 11 : 13));
+    if (o.faces) s += face(id + i, p, cx, cy, p.highlight ? 21 : (P ? 14.5 : 13));
     else if (p.highlight) s += `<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="var(--for)" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="6.5" fill="var(--for)"/>`;
     else s += `<circle cx="${cx}" cy="${cy}" r="${P ? 4.5 : 5}" fill="${p.league === "Jupiler Pro League" ? "var(--against)" : "var(--ink3)"}" stroke="var(--panel)" stroke-width="2" opacity="${p.league === "Jupiler Pro League" ? 1 : .85}"/>`;
-    if (p.highlight || (o.label || []).includes(p.name)) {
+    if (p.highlight || (!P && (o.label || []).includes(p.name))) {   // phone: only Ementa's name
       const off = p.highlight ? (o.faces ? 36 : 18) : 10, left = cx > W - (p.highlight ? 150 : 100);
-      s += `<text class="name${p.highlight ? " hl" : ""}" style="${p.highlight ? "" : "font-size:12.5px;fill:var(--ink2)"}" x="${left ? cx - off : cx + off}" y="${cy + 5}" text-anchor="${left ? "end" : "start"}">${esc(p.highlight ? "Anosike Ementa" : p.name)}</text>`;
+      let tx = left ? cx - off : cx + off, ty = cy + 5, anchor = left ? "end" : "start";
+      if (P && p.highlight && o.faces) {
+        anchor = cx > W - 80 ? "end" : cx < L + 60 ? "start" : "middle";
+        tx = anchor === "end" ? cx + 21 : anchor === "start" ? cx - 21 : cx;
+        ty = o.phoneLabel === "above" ? cy - 30 : cy + 38;
+      } else if (P && p.highlight) { anchor = "end"; tx = cx + 12; ty = cy - 20; }
+      s += `<text class="name${p.highlight ? " hl" : ""}" style="${p.highlight ? "" : "font-size:12.5px;fill:var(--ink2)"}" x="${tx}" y="${ty}" text-anchor="${anchor}">${esc(p.highlight ? "Anosike Ementa" : p.name)}</text>`;
     }
     s += `<circle class="hit" data-c="${id}" data-i="${i}" cx="${cx}" cy="${cy}" r="${o.faces ? 14 : 9}"/>`;
     TIPS[id][i] = playerCard(p, ps, o.bars, o.foot);
@@ -588,17 +594,17 @@ function duoCard(d) {
 // Horizontal bars: assister -> scorer duos, two faces per row
 function duoBars(key, duos, o) {
   const P = PHONE(), id = "duo-" + key;
-  const W = P ? 340 : 800, rowH = P ? 66 : 58, top0 = 26, L = P ? 30 : 440, R = P ? 30 : 40, H = top0 + duos.length * rowH + 4;
+  const W = P ? 340 : 800, rowH = P ? 74 : 58, top0 = 26, L = P ? 30 : 440, R = P ? 30 : 40, H = top0 + duos.length * rowH + 4;
   const max = Math.max(...duos.map(d => d.n)) + 1, x = v => L + v / max * (W - L - R);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">`;
   for (let t = 0; t <= max; t++) s += `<line x1="${x(t)}" x2="${x(t)}" y1="${top0 - 6}" y2="${H}" stroke="var(--grid)"/><text class="tick" x="${x(t)}" y="${top0 - 12}" text-anchor="middle">${t}</text>`;
   TIPS[id] = [];
   duos.forEach((d, i) => {
-    const y = top0 + i * rowH, rank = 1 + duos.filter(q => q.n > d.n).length, cyF = P ? y + 17 : y + rowH / 2;
-    const bh = P ? 18 : 22, by = P ? y + 38 : y + (rowH - bh) / 2, r = P ? 11 : 15;
+    const y = top0 + i * rowH, rank = 1 + duos.filter(q => q.n > d.n).length, cyF = P ? y + 20 : y + rowH / 2;
+    const bh = P ? 18 : 22, by = P ? y + 44 : y + (rowH - bh) / 2, r = P ? 14 : 15;
     const pa = {id: d.assister.id, color: d.color, accent: d.accent, highlight: d.highlight}, ps = {...pa, id: d.scorer.id};
     if (d.highlight) s += `<rect x="0" y="${y + 2}" width="${W}" height="${rowH - 4}" rx="10" fill="var(--band)"/><rect x="0" y="${y + 8}" width="3" height="${rowH - 16}" rx="1.5" fill="var(--for)"/>`;
-    const f1x = P ? 34 : 52, f2x = f1x + (P ? 34 : 44);
+    const f1x = P ? 36 : 52, f2x = f1x + (P ? 40 : 44);
     s += `<text class="tick" x="${P ? 8 : 14}" y="${cyF + 4}">${rank}</text>` + face(id + "a" + i, pa, f1x, cyF, r, true);
     s += `<text class="tick" x="${(f1x + f2x) / 2}" y="${cyF + 4}" text-anchor="middle" style="fill:var(--for);font-weight:800">→</text>` + face(id + "s" + i, ps, f2x, cyF, r, true);
     const tx = f2x + r + 12, nm = `${esc(d.assister.name)} → ${esc(d.scorer.name)}`;
@@ -621,17 +627,17 @@ function assistBars(key, pool, o) {
   const P = PHONE(), id = "bar-" + key;
   const sorted = pool.slice().sort((a, b) => b.assists - a.assists || b.assists90 - a.assists90);
   const rows = sorted.filter(p => p.assists >= sorted[o.top - 1].assists);
-  const W = P ? 340 : 800, rowH = P ? 64 : 58, top0 = 26, L = P ? 56 : 300, R = P ? 34 : 46, H = top0 + rows.length * rowH + 4;
+  const W = P ? 340 : 800, rowH = P ? 72 : 58, top0 = 26, L = P ? 56 : 300, R = P ? 34 : 46, H = top0 + rows.length * rowH + 4;
   const max = Math.ceil(rows[0].assists / 2) * 2, x = v => L + v / max * (W - L - R);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">`;
   for (let t = 0; t <= max; t += 2) s += `<line x1="${x(t)}" x2="${x(t)}" y1="${top0 - 6}" y2="${H}" stroke="var(--grid)"/><text class="tick" x="${x(t)}" y="${top0 - 12}" text-anchor="middle">${t}</text>`;
   TIPS[id] = [];
   rows.forEach((p, i) => {
     const y = top0 + i * rowH, rank = 1 + sorted.filter(q => q.assists > p.assists).length;
-    const bh = 22, by = P ? y + 34 : y + (rowH - bh) / 2, cyF = P ? y + 17 : y + rowH / 2;
+    const bh = 22, by = P ? y + 40 : y + (rowH - bh) / 2, cyF = P ? y + 19 : y + rowH / 2;
     if (p.highlight) s += `<rect x="0" y="${y + 2}" width="${W}" height="${rowH - 4}" rx="10" fill="var(--band)"/><rect x="0" y="${y + 8}" width="3" height="${rowH - 16}" rx="1.5" fill="var(--for)"/>`;
-    s += `<text class="tick" x="${P ? 8 : 14}" y="${cyF + 4}">${rank}</text>` + face(id + i, p, P ? 38 : 56, cyF, P ? 12 : 17, true);
-    if (P) s += `<text class="name${p.highlight ? " hl" : ""}" x="60" y="${cyF + 5}">${esc(p.name)} <tspan class="sub2">${esc(p.team)}</tspan></text>`;
+    s += `<text class="tick" x="${P ? 8 : 14}" y="${cyF + 4}">${rank}</text>` + face(id + i, p, P ? 40 : 56, cyF, P ? 15 : 17, true);
+    if (P) s += `<text class="name${p.highlight ? " hl" : ""}" x="64" y="${cyF + 5}">${esc(p.name)} <tspan class="sub2">${esc(p.team)}</tspan></text>`;
     else s += `<text class="name${p.highlight ? " hl" : ""}" x="86" y="${cyF - 2}">${esc(p.name)}</text><text class="sub2" x="86" y="${cyF + 15}">${esc(p.team)} · ${POS[p.pos] || ""}</text>`;
     s += hbar(L, x(p.assists), by, bh, p.highlight ? "var(--for)" : "var(--against)", true);
     s += `<text class="val" x="${x(p.assists) + 8}" y="${by + bh / 2 + 4.5}">${p.assists}</text>`;
@@ -646,10 +652,10 @@ function assistBars(key, pool, o) {
 }
 
 const D = DATA, TOP8 = "Engeland, Italië, Spanje, Duitsland, Frankrijk, Portugal, België en Nederland";
-const DUELS = {x: "won90", y: "fouls90", band: "tr", corners: {tr: "Wint duels én versiert fouten"}, sort: "fouls90",
+const DUELS = {x: "won90", y: "fouls90", band: "tr", corners: {tr: "Wint duels én versiert fouten"}, phoneLabel: "below", sort: "fouls90",
   bars: ["won90", "pct", "fouls90"], median: (a, b) => `${f2(a)} duels, ${f2(b)} fouten per 90`,
   table: [["Gewonnen /90", p => f2(p.won90)], ["% gewonnen", p => f1(p.pct) + "%"], ["Fouten /90", p => f2(p.fouls90)], ["Duels", p => p.duels]]};
-const CREATE = {x: "kp90", y: "shots90", band: "br", corners: {tl: "Vooral zelf schieten", tr: "Schiet én creëert", br: "Vooral anderen laten schieten"}, sort: "kp90",
+const CREATE = {x: "kp90", y: "shots90", band: "br", corners: {tl: "Vooral zelf schieten", tr: "Schiet én creëert", br: "Vooral anderen laten schieten"}, cornersPhone: {br: "Laat anderen schieten"}, phoneLabel: "above", sort: "kp90",
   bars: ["kp90", "shots90", "assists90"], median: (a, b) => `${f2(a)} key passes, ${f2(b)} schoten per 90`,
   table: [["Key passes /90", p => f2(p.kp90)], ["Schoten /90", p => f2(p.shots90)], ["Key passes", p => p.kp], ["Schoten", p => p.shots], ["Assists", p => p.assists]]};
 // one function per chart, so the article can put each chart in its own place
