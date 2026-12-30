@@ -13,7 +13,7 @@
   --red:light-dark(#d7263d,#ff5a6e);--a:light-dark(#2563eb,#6b97ff);--b:light-dark(#e0570b,#ff8c42);
   --G:light-dark(#6250d6,#9d8fff);--F:light-dark(#11956a,#34d399);--C:light-dark(#2a78d6,#6aa8ff);
   --scorer:light-dark(#d7263d,#ff5a6e);--shooter:light-dark(#e0570b,#ff8c42);--playmaker:light-dark(#6250d6,#9d8fff);
-  --rebounder:light-dark(#2a78d6,#6aa8ff);--bench:light-dark(#11956a,#34d399);--form:light-dark(#b07400,#f2b134);
+  --rebounder:light-dark(#2a78d6,#6aa8ff);--defence:light-dark(#0f766e,#2dd4bf);--avail:light-dark(#b07400,#f2b134);--bench:light-dark(#11956a,#34d399);--form:light-dark(#b07400,#f2b134);
   --pos:light-dark(#2a78d6,#6aa8ff);--neg:light-dark(#d64545,#ff6b6b);--w:#1f9d55;--l:#d64545;--court:light-dark(#f6efe2,#1d2638);--courtline:light-dark(#d6cbb5,#3a4766)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -109,6 +109,11 @@ svg .lbl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}
 .ll li button{display:grid;grid-template-columns:20px 22px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px;font:14px Inter,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
 .ll li button:hover{background:var(--soft)}.ll li img{width:20px;height:20px;object-fit:contain}
 .ll li b{font:700 17px "Barlow Condensed",sans-serif}.ll li span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stack{display:grid;gap:4px}
+.srow{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr) 3em;gap:10px;align-items:center;background:none;border:0;padding:3px 0;font:14px Inter,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+.srow:hover{background:var(--soft)}.srow .n{display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.srow img{width:18px;height:18px;object-fit:contain}
+.sbar{display:flex;gap:2px;height:16px}.sbar i{display:block;height:100%}.sbar i:last-child{border-radius:0 4px 4px 0}
+.srow b{font:700 17px "Barlow Condensed",sans-serif;text-align:right}
 .more{margin-top:12px;font:600 14px Inter,sans-serif;background:none;border:1px solid var(--line);border-radius:8px;color:var(--ink);min-height:40px;padding:0 14px;cursor:pointer}
 /* compare */
 .duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
@@ -173,8 +178,8 @@ footer a{color:inherit}
 
 <script>
 const D = {};                       // data: meta, teams, players
-const S = {view: "overview", tchart: "attack", role: "score", per: "game", pos: "all", team: "all", ranked: true,
-           sort: null, dir: -1, limit: 40, x: "ts_pct", y: "points_p36", a: null, b: null, tsort: "win_pct", tdir: -1};
+const S = {view: "overview", tchart: "attack", cat: "all", pos: "all", team: "all", conf: "all", ranked: true, bench: false, hl: "",
+           sort: null, dir: -1, limit: 40, a: null, b: null, tsort: "win_pct", tdir: -1};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const f1 = v => v == null ? "–" : (+v).toFixed(1);
@@ -182,15 +187,18 @@ const f0 = v => v == null ? "–" : Math.round(v).toString();
 const pc = v => v == null ? "–" : (+v).toFixed(1) + "%";
 const sgn = v => v == null ? "–" : (v > 0 ? "+" : "") + (+v).toFixed(1);
 const POS = {Guard: "G", Forward: "F", Center: "C"};
-const ROLE = {score: ["Player score", "var(--red)"], scorer: ["Scorers", "var(--scorer)"], shooter: ["Shooters", "var(--shooter)"],
-  playmaker: ["Playmakers", "var(--playmaker)"], rebounder: ["Rebounders", "var(--rebounder)"], bench: ["Bench", "var(--bench)"], form: ["In form", "var(--form)"]};
-// metrics: key -> [label, formatter, per-game twin for the per-36 toggle]
-const M = {
-  ppg: ["Points /game", f1], rpg: ["Rebounds /game", f1], apg: ["Assists /game", f1], mpg: ["Minutes /game", f1],
-  points_p36: ["Points /36", f1], rebounds_p36: ["Rebounds /36", f1], assists_p36: ["Assists /36", f1],
-  fg3m_p36: ["Threes made /36", f1], fg3a_p36: ["3PT attempts /36", f1], fta_p36: ["FT attempts /36", f1],
-  ts_pct: ["True shooting %", pc], fg3_pct: ["3PT %", pc], ft_pct: ["FT %", pc], score: ["Player score", f0]};
-const RADAR = ["points_p36", "ts_pct", "fg3m_p36", "fg3_pct", "ft_pct", "rebounds_p36", "assists_p36", "mpg"];
+// skill categories: key -> [label, colour]
+const CAT = {scoring: ["Scoring", "var(--scorer)"], shooting: ["Shooting", "var(--shooter)"], playmaking: ["Playmaking", "var(--playmaker)"],
+  rebounding: ["Rebounding", "var(--rebounder)"], defence: ["Defence", "var(--defence)"], availability: ["Availability", "var(--avail)"]};
+const CATS = Object.keys(CAT);
+const LOWER = new Set(["turnovers_p36", "fouls_p36"]);          // lower = better
+const f2 = v => v == null ? "–" : (+v).toFixed(2);
+const pc0 = v => v == null ? "–" : Math.round(v) + "%";
+// metrics: key -> [label, formatter]; labels for the rest come from the data (meta.labels)
+const M = {score: ["Player score", f0], ts_pct: ["True shooting %", pc], fg3_pct: ["3PT %", pc], ft_pct: ["FT %", pc], ast_tov: ["Assists per turnover", f2],
+  games_share: ["Games played %", pc0], plus_minus_p36: ["Plus-minus /36", sgn], fg3pg: ["Threes made /game", f1]};
+const lab = k => M[k]?.[0] || D.meta.labels[k] || CAT[k]?.[0] || k;
+const fmt = k => M[k]?.[1] || (CAT[k] ? f0 : f1);
 const team = id => D.tm[id];
 const player = id => D.pm[id];
 const logo = (id, cls = "") => team(id)?.logo ? `<img class="${cls}" src="${team(id).logo}" alt="">` : "";
@@ -218,7 +226,7 @@ function ticks(lo, hi, n = 5) {
 }
 // points: [{x, y, r, color, img, label, tip, click, dim}]
 function scatter(el, pts, o) {
-  const W = el.clientWidth || 800, H = el.clientHeight || 460, m = {l: 58, r: 18, t: 14, b: 48};
+  const W = el.clientWidth || 800, H = el.clientHeight || 460, m = {l: 58, r: 18, t: o.corners ? 30 : 14, b: 48};
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const pad = (a, b) => (b - a || 1) * 0.07;
   let [x0, x1] = [Math.min(...xs), Math.max(...xs)], [y0, y1] = [Math.min(...ys), Math.max(...ys)];
@@ -234,13 +242,17 @@ function scatter(el, pts, o) {
   }
   if (o.avgX != null) s += `<line x1="${X(o.avgX)}" x2="${X(o.avgX)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
   if (o.avgY != null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(o.avgY)}" y2="${Y(o.avgY)}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
+  if (o.rays) for (const [k, t] of o.rays) {    // guide lines through 0: y = k * x
+    const xa = Math.max(x0, y0 / k), xb = Math.min(x1, y1 / k);
+    if (xa < xb) s += `<line x1="${X(xa)}" y1="${Y(xa * k)}" x2="${X(xb)}" y2="${Y(xb * k)}" stroke="var(--muted)" stroke-opacity=".55" stroke-dasharray="2 4"/><text class="ax" x="${X(xb) - 4}" y="${Y(xb * k) + (o.invertY ? -6 : 14)}" text-anchor="end" style="font-size:11.5px">${esc(t)}</text>`;
+  }
   s += `<text class="ax" x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(o.xl)}</text>`;
   s += `<text class="ax" transform="translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">${esc(o.yl)}</text>`;
   const order = [...pts].sort((a, b) => (a.dim ? 0 : 1) - (b.dim ? 0 : 1));
   for (const p of order) {
     const attrs = `${p.tip ? tip(p.tip) : ""} ${p.click ? `data-click="${p.click}" tabindex="0"` : ""} class="${p.dim ? "dim" : ""}" style="cursor:pointer"`;
     if (p.img) s += `<image href="${p.img}" x="${X(p.x) - 13}" y="${Y(p.y) - 13}" width="26" height="26" ${attrs}/>`;
-    else s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 5}" fill="${p.color}" fill-opacity=".8" stroke="var(--bg)" stroke-width="1.5" ${attrs}/>`;
+    else s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 5}" fill="${p.color}" fill-opacity=".8" stroke="${p.ring ? "var(--ink)" : "var(--bg)"}" stroke-width="${p.ring ? 2.5 : 1.5}" ${attrs}/>`;
   }
   const placed = [];   // simple collision check: skip a label that would overlap one already drawn
   for (const p of pts.filter(p => p.label && !p.dim)) {
@@ -251,7 +263,7 @@ function scatter(el, pts, o) {
     s += `<text class="lbl" x="${x}" y="${y}" text-anchor="${right ? "end" : "start"}">${esc(p.label)}</text>`;
   }
   if (o.corners) for (const [t, x, y, a, col] of o.corners)
-    s += `<text x="${x ? W - m.r - 6 : m.l + 6}" y="${y ? m.t + 16 : H - m.b - 8}" text-anchor="${a}" fill="${col}" style="font-weight:700;font-size:12px;letter-spacing:.04em">${t}</text>`;
+    s += `<text x="${x ? W - m.r - 6 : m.l + 6}" y="${y ? m.t - 12 : H - m.b - 8}" text-anchor="${a}" fill="${col}" style="font-weight:700;font-size:12px;letter-spacing:.04em">${t}</text>`;
   el.innerHTML = s + "</svg>";
 }
 // series: [{vals:[0-100], color}]
@@ -277,9 +289,9 @@ function radar(el, labels, series, size = 380) {
 const ranked = () => D.players.filter(p => p.q);
 function value(p, k) {
   if (k === "score") return p.score;
-  if (["scorer", "shooter", "playmaker", "rebounder"].includes(k)) return p.roles?.[k];
-  if (k === "bench") return p.start_share < 0.5 ? p.score : null;
-  if (k === "form") return p.recent_ppg != null ? +(p.recent_ppg - p.ppg).toFixed(1) : null;
+  if (CAT[k]) return p.cats?.[k];
+  if (k === "form") return p.recent_ppg != null ? +(p.recent_ppg - p.before_ppg).toFixed(1) : null;
+  if (k === "fg3pg") return p.fg3m / p.games;
   return p[k];
 }
 const topBy = (k, n = 5, pool = ranked()) => pool.filter(p => value(p, k) != null).sort((a, b) => value(b, k) - value(a, k)).slice(0, n);
@@ -292,8 +304,8 @@ function hcard(label, color, p, stats, click) {
 
 // ---------------------------------------------------------------- views
 function overview() {
-  const m = D.meta, best = topBy("score", 1)[0], sc = [...ranked()].sort((a, b) => b.ppg - a.ppg)[0];
-  const pm = topBy("playmaker", 1)[0], rb = topBy("rebounder", 1)[0], sh = topBy("shooter", 1)[0], bn = topBy("bench", 1)[0];
+  const m = D.meta, best = topBy("score", 1)[0], sc = topBy("scoring", 1)[0];
+  const pm = topBy("playmaking", 1)[0], rb = topBy("rebounding", 1)[0], sh = topBy("shooting", 1)[0], df = topBy("defence", 1)[0];
   const fm = topBy("form", 1, D.players.filter(p => p.q && p.mpg >= 20))[0];
   const bt = [...D.teams].sort((a, b) => b.win_pct - a.win_pct)[0];
   let h = `<div class="figs">
@@ -304,19 +316,19 @@ function overview() {
     <div class="kpi"><span class="k">Home wins</span><b>${Math.round(m.home_win * 100)}%</b><span class="d">of games</span></div></div>
     <p class="eyebrow">Highlights</p><h2>The season so far</h2><p class="lead">Click a card for the full profile.</p><div class="cards">
     ${hcard("Best player", "var(--red)", best, [[f0(best.score), "score"], [f1(best.ppg), "points /g"], [pc(best.ts_pct), "true shooting"]], "p" + best.id)}
-    ${hcard("Top scorer", "var(--scorer)", sc, [[f1(sc.ppg), "points /g"], [sc.points, "points"], [f1(sc.mpg), "minutes /g"]], "p" + sc.id)}
-    ${hcard("Best playmaker", "var(--playmaker)", pm, [[f1(pm.apg), "assists /g"], [f1(pm.assists_p36), "assists /36"], [f1(pm.ppg), "points /g"]], "p" + pm.id)}
-    ${hcard("Best rebounder", "var(--rebounder)", rb, [[f1(rb.rpg), "rebounds /g"], [f1(rb.rebounds_p36), "rebounds /36"], [f1(rb.ppg), "points /g"]], "p" + rb.id)}
+    ${hcard("Best scorer", "var(--scorer)", sc, [[f1(sc.ppg), "points /g"], [f1(sc.points_p36), "points /36"], [pc(sc.ts_pct), "true shooting"]], "p" + sc.id)}
     ${hcard("Best shooter", "var(--shooter)", sh, [[pc(sh.fg3_pct), "3PT"], [sh.fg3m, "threes made"], [f1(sh.fg3a_p36), "attempts /36"]], "p" + sh.id)}
-    ${bn ? hcard("Best bench player", "var(--bench)", bn, [[f0(bn.score), "score"], [f1(bn.ppg), "points /g"], [f1(bn.mpg), "minutes /g"]], "p" + bn.id) : ""}
-    ${fm ? hcard("Hottest player", "var(--form)", fm, [[f1(fm.recent_ppg), "points last 10"], [f1(fm.ppg), "season"], [sgn(fm.recent_ppg - fm.ppg), "difference"]], "p" + fm.id) : ""}
+    ${hcard("Best playmaker", "var(--playmaker)", pm, [[f1(pm.apg), "assists /g"], [f1(pm.assists_p36), "assists /36"], [f2(pm.ast_tov), "ast / turnover"]], "p" + pm.id)}
+    ${hcard("Best rebounder", "var(--rebounder)", rb, [[f1(rb.rpg), "rebounds /g"], [f1(rb.oreb_p36), "off. reb /36"], [f1(rb.dreb_p36), "def. reb /36"]], "p" + rb.id)}
+    ${hcard("Best defender", "var(--defence)", df, [[f1(df.steals_p36), "steals /36"], [f1(df.blocks_p36), "blocks /36"], [f1(df.fouls_p36), "fouls /36"]], "p" + df.id)}
+    ${fm ? hcard("Hottest player", "var(--form)", fm, [[f1(fm.recent_ppg), "points last 10"], [f1(fm.before_ppg), "before"], [sgn(fm.recent_ppg - fm.before_ppg), "difference"]], "p" + fm.id) : ""}
     ${hcard("Best team", "var(--navy)", {...bt, team: bt.id, sub: bt.conf + " Conference"}, [[`${bt.wins}-${bt.losses}`, "record"], [sgn(bt.margin), "point diff. /g"], [`${bt.last10_w}-${bt.last10_l}`, "last 10"]], "t" + bt.id)}
     </div>
     <div class="block split"><div><p class="eyebrow">Starting five</p><h2>Starting five of the season so far</h2>
-      <p class="lead">The two guards, two forwards and centre with the highest player score (compared with their position).</p>
+      <p class="lead">The two guards, two forwards and centre with the highest player score (all six skills, compared with their position).</p>
       <div class="court" id="court"><div class="arc"></div><div class="key"></div><div class="hoop"></div></div></div>
-    <div><p class="eyebrow">Leaders</p><h2>Top 5 per role</h2><p class="lead">Scores out of 100 compared with all ranked players.</p><div class="leaders">
-      ${["scorer", "shooter", "playmaker", "rebounder"].map(r => `<div class="ll" style="--c:${ROLE[r][1]}"><h3><i></i>${ROLE[r][0]}</h3><ol>
+    <div><p class="eyebrow">Leaders</p><h2>Top 5 per skill</h2><p class="lead">Scores out of 100 compared with all ranked players.</p><div class="leaders">
+      ${CATS.map(r => `<div class="ll" style="--c:${CAT[r][1]}"><h3><i></i>${CAT[r][0]}</h3><ol>
         ${topBy(r).map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)}</span><b>${f0(value(p, r))}</b></button></li>`).join("")}</ol></div>`).join("")}
       </div><button class="more" data-go="players">All players →</button></div></div>`;
   $("#view").innerHTML = h;
@@ -390,60 +402,120 @@ function quarterTable() {
       <td>${t.comebacks} of ${t.trail_half}</td><td>${t.blown} of ${t.lead_half}</td><td>${t.close_w}-${t.close_l}</td><td>${t.ot_w}-${t.ot_l}</td></tr>`).join("")}</tbody></table>`;
 }
 
+// Players tab: one subtab per skill. x/y = scatter axes; quad = [top-right, bottom-left] zone labels; cols = table columns.
+const SUB = {
+  all: {label: "All-round", x: "mpg", y: "score", sort: "score",
+    lead: "The player score combines the six skills: scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1. Each skill is compared with players in the same position.",
+    quad: ["KEY PLAYERS", null], cols: ["score", ...CATS]},
+  scoring: {label: "Scoring", x: "points_p36", y: "ts_pct", sort: "scoring",
+    lead: "Scoring score: points per 36 (×2), true shooting % (×2), points per game (×1), free-throw attempts per 36 (×0.5). True shooting = points per shot, with threes and free throws counted fairly.",
+    quad: ["MANY POINTS, EFFICIENT", "FEW POINTS, INEFFICIENT"], cols: ["scoring", "ppg", "points_p36", "ts_pct", "fta_p36", "ft_pct"]},
+  shooting: {label: "Shooting", x: "fg3a_p36", y: "fg3_pct", sort: "shooting",
+    lead: () => `Shooting score: 3PT % (×2), threes made per 36 (×1.5), threes attempted per 36 (×1), FT % (×0.5). Only players with at least ${D.meta.min_3pa} three-point attempts get a 3PT % (the minimum grows with the season).`,
+    quad: ["SHOOTS A LOT, MAKES A LOT", "RARELY SHOOTS, MISSES"], cols: ["shooting", "fg3pg", "fg3m_p36", "fg3a_p36", "fg3_pct", "ft_pct"]},
+  playmaking: {label: "Playmaking", x: "assists_p36", y: "turnovers_p36", invertY: true, sort: "playmaking",
+    lead: "Playmaking score: assists per 36 (×2), assists per game (×1.5), assists per turnover (×2). The vertical axis is flipped: higher = fewer turnovers. Dotted lines: 2 and 3 assists per turnover.",
+    quad: ["MANY ASSISTS, FEW TURNOVERS", "FEW ASSISTS, MANY TURNOVERS"], rays: [[1 / 2, "2 assists per turnover"], [1 / 3, "3 per turnover"]],
+    cols: ["playmaking", "apg", "assists_p36", "turnovers_p36", "ast_tov"]},
+  rebounding: {label: "Rebounding", x: "dreb_p36", y: "oreb_p36", sort: "rebounding",
+    lead: "Rebounding score: offensive rebounds per 36 (×2), defensive rebounds per 36 (×1.5), rebounds per game (×1). Offensive rebounds weigh more: they give the team a new attack.",
+    quad: ["STRONG ON BOTH BOARDS", "FEW REBOUNDS"], cols: ["rebounding", "rpg", "oreb_p36", "dreb_p36"]},
+  defence: {label: "Defence", x: "steals_p36", y: "blocks_p36", sort: "defence",
+    lead: "Defence score: steals per 36 (×1.5), blocks per 36 (×1.5), defensive rebounds per 36 (×0.5), fouls per 36 (×1, fewer = better). Box scores only see steals, blocks and rebounds: good positional defence without them stays invisible.",
+    quad: ["STEALS AND BLOCKS", "FEW STEALS AND BLOCKS"], cols: ["defence", "steals_p36", "blocks_p36", "dreb_p36", "fouls_p36"]},
+  availability: {label: "Availability", x: "games_share", y: "mpg", sort: "availability",
+    lead: "Availability score: share of his team's games played (×2) and minutes per game (×1). For traded players only the games of the teams he played for count, from the moment he arrived.",
+    quad: ["ALWAYS THERE, PLAYS A LOT", "OFTEN MISSING, FEW MINUTES"], cols: ["availability", "games", "team_games", "games_share", "mpg"]},
+};
+const COLHEAD = {score: "Score", games: "G", team_games: "Team G", games_share: "Played", mpg: "Min", ppg: "Pts /g", points_p36: "Pts /36", ts_pct: "TS%", fta_p36: "FTA /36",
+  ft_pct: "FT%", fg3pg: "3PM /g", fg3m_p36: "3PM /36", fg3a_p36: "3PA /36", fg3_pct: "3P%", apg: "Ast /g", assists_p36: "Ast /36", turnovers_p36: "Tov /36",
+  ast_tov: "Ast/Tov", rpg: "Reb /g", oreb_p36: "OReb /36", dreb_p36: "DReb /36", steals_p36: "Stl /36", blocks_p36: "Blk /36", fouls_p36: "Fouls /36"};
+const head = k => COLHEAD[k] || CAT[k]?.[0] || lab(k);
+
 function playerPool() {
   return D.players.filter(p => (!S.ranked || p.q) && (S.pos === "all" || p.pos === S.pos) && (S.team === "all" || p.team === +S.team)
-    && (S.role !== "bench" || p.start_share < 0.5) && (S.role !== "form" || (p.recent_ppg != null && p.mpg >= 20)));
+    && (S.conf === "all" || team(p.team)?.conf === S.conf) && (!S.bench || p.start_share < 0.5));
 }
 function players() {
-  const opts = Object.entries(M).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join("");
-  const teamsOpt = [...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
-  $("#view").innerHTML = `<p class="eyebrow">Players</p><h2>Player rankings</h2>
-    <p class="lead">Pick a role, filter, and click a player for his profile. Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes, ${D.meta.min_games}+ games) he is better than. </p>
-    <div class="tabs" id="roles">${Object.entries(ROLE).map(([k, [l]]) => `<button data-role="${k}" aria-pressed="${S.role === k}">${l}</button>`).join("")}</div>
+  const sub = SUB[S.cat], teamsOpt = [...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  $("#view").innerHTML = `<p class="eyebrow">Players</p><h2>Player rankings per skill</h2>
+    <p class="lead">Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes and ${D.meta.min_games}+ games, growing with the season) he is better than. Click a player for his profile.</p>
+    <div class="tabs" id="cats">${Object.entries(SUB).map(([k, v]) => `<button data-cat="${k}" aria-pressed="${S.cat === k}" ${CAT[k] ? `style="--c:${CAT[k][1]}"` : ""}>${v.label}</button>`).join("")}</div>
     <div class="controls">
       <div class="tabs" style="margin:0" id="poss">${[["all", "All"], ["Guard", "Guards"], ["Forward", "Forwards"], ["Center", "Centres"]].map(([k, l]) => `<button data-pos="${k}" aria-pressed="${S.pos === k}">${l}</button>`).join("")}</div>
+      <label>Conference <select id="csel"><option value="all">Both</option><option value="Eastern">East</option><option value="Western">West</option></select></label>
       <label>Team <select id="tsel"><option value="all">All teams</option>${teamsOpt}</select></label>
-      <label>Figures <select id="per"><option value="game">Per game</option><option value="p36">Per 36 minutes</option></select></label>
+      <label>Highlight <input type="text" id="hl" placeholder="player name" value="${esc(S.hl)}" style="width:150px"></label>
+      <label><input type="checkbox" id="bn" ${S.bench ? "checked" : ""}> Bench players only</label>
       <label><input type="checkbox" id="rk" ${S.ranked ? "checked" : ""}> Ranked players only</label>
     </div>
+    <p class="lead" style="color:var(--ink)">${typeof sub.lead === "function" ? sub.lead() : sub.lead}</p>
     <div class="split w"><div><div class="fig" id="pfig"></div>
-      <div class="legend"><span><i style="background:var(--G)"></i>Guard</span><span><i style="background:var(--F)"></i>Forward</span><span><i style="background:var(--C)"></i>Centre</span><span>Bigger dot = more minutes. Grey = outside the filter.</span></div></div>
-      <div><h3>Chart axes</h3><div class="controls" style="flex-direction:column;align-items:stretch">
-        <label>Across (x) <select id="xs">${opts}</select></label><label>Up (y) <select id="ys">${opts}</select></label></div>
-        <p class="note" id="pnote"></p></div></div>
+      <div class="legend"><span><i style="background:var(--G)"></i>Guard</span><span><i style="background:var(--F)"></i>Forward</span><span><i style="background:var(--C)"></i>Centre</span><span>Bigger dot = more minutes. Grey = outside the filter. Dashed lines = average of the ranked players.</span></div></div>
+      <div><h3 id="toph"></h3><div class="ll" id="top10" style="--c:${CAT[S.cat]?.[1] || "var(--red)"}"></div><p class="note" id="pnote"></p></div></div>
+    <div class="block" id="pextra"></div>
     <div class="block scroll" id="ptab"></div>`;
-  $("#tsel").value = S.team; $("#per").value = S.per; $("#xs").value = S.x; $("#ys").value = S.y;
+  $("#tsel").value = S.team; $("#csel").value = S.conf;
   drawPlayers();
 }
 function drawPlayers() {
-  const pool = playerPool(), ids = new Set(pool.map(p => p.id));
-  const base = D.players.filter(p => (!S.ranked || p.q) && value(p, S.x) != null && value(p, S.y) != null);
-  const lab = new Set([...[...base].filter(p => ids.has(p.id)).sort((a, b) => value(b, S.y) - value(a, S.y)).slice(0, 4),
-                       ...[...base].filter(p => ids.has(p.id)).sort((a, b) => value(b, S.x) - value(a, S.x)).slice(0, 3)].map(p => p.id));
-  const pts = base.map(p => ({
-    x: value(p, S.x), y: value(p, S.y), r: 3 + Math.sqrt(p.minutes) / 9, color: ids.has(p.id) ? `var(--${POS[p.pos] || "F"})` : "var(--muted)", dim: !ids.has(p.id),
-    label: lab.has(p.id) ? p.name : null,
-    tip: `<b>${esc(p.name)}</b>${esc(team(p.team)?.name)} · ${esc(p.pos)}${p.guess ? "*" : ""}<br>${M[S.x][0]}: ${M[S.x][1](value(p, S.x))}<br>${M[S.y][0]}: ${M[S.y][1](value(p, S.y))}`,
-    click: "p" + p.id}));
-  scatter($("#pfig"), pts, {xl: M[S.x][0], yl: M[S.y][0], aria: "Player scatter"});
-  $("#pnote").textContent = `${pool.length} players match the filter. Shooting figures (TS%, 3PT%, FT%) need enough attempts and only use reliable box scores.`;
+  const sub = SUB[S.cat], pool = playerPool(), ids = new Set(pool.map(p => p.id)), hl = S.hl.trim().toLowerCase();
+  const base = D.players.filter(p => (!S.ranked || p.q) && value(p, sub.x) != null && value(p, sub.y) != null);
+  const inPool = base.filter(p => ids.has(p.id)), key = sub.sort;
+  const best = [...inPool].filter(p => value(p, key) != null).sort((a, b) => value(b, key) - value(a, key));
+  const labelled = new Set(best.slice(0, 6).map(p => p.id));
+  const pts = base.map(p => {
+    const match = hl.length >= 2 && p.name.toLowerCase().includes(hl);
+    return {x: value(p, sub.x), y: value(p, sub.y), r: 3 + Math.sqrt(p.minutes) / 9, color: ids.has(p.id) ? `var(--${POS[p.pos] || "F"})` : "var(--muted)",
+      dim: !ids.has(p.id) && !match, ring: match, label: labelled.has(p.id) || match ? p.name : null,
+      tip: `<b>${esc(p.name)}</b>${esc(team(p.team)?.name)} · ${esc(p.pos)}${p.guess ? "*" : ""}<br>${lab(sub.x)}: ${fmt(sub.x)(value(p, sub.x))}<br>${lab(sub.y)}: ${fmt(sub.y)(value(p, sub.y))}${value(p, key) != null ? `<br>${head(key)} score: ${f0(value(p, key))}` : ""}`,
+      click: "p" + p.id};
+  });
+  // labelled/highlighted players last, so their labels win the collision check
+  pts.sort((a, b) => (b.ring ? 2 : b.label ? 1 : 0) - (a.ring ? 2 : a.label ? 1 : 0));
+  const avg = k => k === "score" ? 50 : D.meta.avg[k];
+  const [tr, bl] = sub.quad;
+  scatter($("#pfig"), pts, {xl: lab(sub.x) + " →", yl: lab(sub.y) + (sub.invertY ? " (top = fewer)" : ""), aria: sub.label + " scatter", invertY: sub.invertY,
+    avgX: avg(sub.x), avgY: avg(sub.y), rays: sub.rays,
+    corners: [[tr, 1, 1, "end", "var(--bench)"], ...(bl ? [[bl, 0, 0, "start", "var(--neg)"]] : [])]});
+  $("#toph").textContent = `Top 10 · ${key === "score" ? "player score" : CAT[key][0].toLowerCase() + " score"}`;
+  $("#top10").innerHTML = `<ol>${best.slice(0, 10).map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)} <span class="ax" style="font-size:12px">${POS[p.pos] || ""}</span></span><b>${f0(value(p, key))}</b></button></li>`).join("")}</ol>`;
+  $("#pnote").textContent = `${pool.length} players match the filter.` + (key === "score" ? " The player score compares with the same position; the skill scores in the table compare with everyone." : "");
+  drawExtra(pool);
   playerTable(pool);
 }
+// Extra chart per subtab
+function drawExtra(pool) {
+  const el = $("#pextra");
+  if (S.cat === "scoring") {
+    const top = pool.filter(p => p.q && p.fgm != null).sort((a, b) => b.ppg - a.ppg).slice(0, 15);
+    const parts = p => [[2 * (p.fgm - p.fg3m) / p.games, "Two-pointers", "var(--a)"], [3 * p.fg3m / p.games, "Three-pointers", "var(--b)"], [p.ftm / p.games, "Free throws", "var(--muted)"]];
+    const max = Math.max(...top.map(p => p.ppg), 1);
+    el.innerHTML = `<h3>Where the points come from</h3><p class="lead">Points per game of the top 15 scorers in the filter, split into two-pointers, three-pointers and free throws.</p>
+      <div class="stack">${top.map(p => `<button class="srow" data-click="p${p.id}"><span class="n">${logo(p.team)}${esc(p.name)}</span><span class="sbar">${parts(p).map(([v, l, c]) =>
+        `<i style="width:${v / max * 100}%;background:${c}" ${tip(`<b>${esc(p.name)}</b>${l}: ${f1(v)} points /game`)}></i>`).join("")}</span><b>${f1(p.ppg)}</b></button>`).join("")}</div>
+      <div class="legend">${parts(top[0] || {}).map(([, l, c]) => `<span><i class="sq" style="background:${c}"></i>${l}</span>`).join("")}</div>`;
+  } else if (S.cat === "shooting") {
+    el.innerHTML = `<h3>Free throws</h3><p class="lead">Free-throw attempts per 36 minutes and FT % (at least ${D.meta.min_fta} attempts). Further right = gets to the line more often.</p><div class="fig" id="pfig2" style="height:clamp(300px,34vw,440px)"></div>`;
+    const ids = new Set(pool.map(p => p.id));
+    const base = D.players.filter(p => (!S.ranked || p.q) && p.ft_pct != null);
+    const lb = new Set(base.filter(p => ids.has(p.id)).sort((a, b) => b.fta_p36 - a.fta_p36).slice(0, 5).map(p => p.id));
+    scatter($("#pfig2"), base.map(p => ({x: p.fta_p36, y: p.ft_pct, r: 3 + Math.sqrt(p.minutes) / 9, color: ids.has(p.id) ? `var(--${POS[p.pos] || "F"})` : "var(--muted)", dim: !ids.has(p.id),
+      label: lb.has(p.id) ? p.name : null, tip: `<b>${esc(p.name)}</b>FT attempts /36: ${f1(p.fta_p36)}<br>FT %: ${pc(p.ft_pct)} (${p.ftm}/${p.fta})`, click: "p" + p.id})),
+      {xl: "Free-throw attempts /36 →", yl: "FT %", aria: "Free throws", avgX: D.meta.avg.fta_p36, avgY: D.meta.avg.ft_pct});
+  } else el.innerHTML = "";
+  if (S.cat !== "scoring" && S.cat !== "shooting") el.style.marginTop = "0"; else el.style.marginTop = "";
+}
 function playerTable(pool) {
-  const per = S.per === "p36";
-  const roleCol = S.role === "score" || S.role === "bench" ? null : S.role === "form" ? ["form", "Last 10 vs season", sgn] : [S.role, ROLE[S.role][0].replace(/s$/, "") + " score", f0];
-  const cols = [["games", "G", f0], ["mpg", "Min", f1], [per ? "points_p36" : "ppg", "Pts", f1], [per ? "rebounds_p36" : "rpg", "Reb", f1],
-    [per ? "assists_p36" : "apg", "Ast", f1], ["ts_pct", "TS%", pc], ["fg3_pct", "3P%", pc], [per ? "fg3m_p36" : "fg3pg", "3PM", f1], ["ft_pct", "FT%", pc],
-    ...(roleCol ? [roleCol] : []), ["score", "Score", f0]];
-  const sortKey = S.sort || (roleCol ? roleCol[0] : "score");
-  const v = (p, k) => k === "fg3pg" ? p.fg3m / p.games : value(p, k);
-  const rows = [...pool].sort((a, b) => S.dir * ((v(a, sortKey) ?? -1e9) - (v(b, sortKey) ?? -1e9)) || b.minutes - a.minutes);
-  $("#ptab").innerHTML = `<table><thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">Team</th>
-    ${cols.map(([k, l]) => `<th class="sort" data-ps="${k}" ${sortKey === k ? `aria-sort="${S.dir < 0 ? "descending" : "ascending"}"` : ""}>${l}</th>`).join("")}</tr></thead>
+  const sub = SUB[S.cat], cols = sub.cols, sortKey = S.sort || sub.sort;
+  const sv = (p, k) => { const v = value(p, k); return v == null ? null : LOWER.has(k) ? -v : v; };
+  const rows = [...pool].sort((a, b) => S.dir * ((sv(a, sortKey) ?? -1e9) - (sv(b, sortKey) ?? -1e9)) || b.minutes - a.minutes);
+  $("#ptab").innerHTML = `<h3>All players</h3><table><thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">Team</th>
+    ${cols.map(k => `<th class="sort" data-ps="${k}" ${sortKey === k ? `aria-sort="${S.dir < 0 ? "descending" : "ascending"}"` : ""} ${tip(lab(k))}>${head(k)}</th>`).join("")}</tr></thead>
     <tbody>${rows.slice(0, S.limit).map((p, i) => `<tr class="click" data-click="p${p.id}"><td>${i + 1}</td><td class="l"><b>${esc(p.name)}</b></td><td class="l">${posTag(p)}</td>
-      <td class="l"><span class="tm">${logo(p.team)}${esc(team(p.team)?.name)}</span></td>${cols.map(([k, , f]) => `<td>${f(v(p, k))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <td class="l"><span class="tm">${logo(p.team)}${esc(team(p.team)?.name)}</span></td>${cols.map(k => `<td>${fmt(k)(value(p, k))}</td>`).join("")}</tr>`).join("")}</tbody></table>
     ${rows.length > S.limit ? `<button class="more" id="pmore">Show more (${rows.length - S.limit} left)</button>` : ""}
-    <p class="note">${per ? "Pts, Reb, Ast and 3PM per 36 minutes." : "Pts, Reb, Ast and 3PM per game."} Click a column to sort.</p>`;
+    <p class="note">Click a column to sort (for turnovers and fouls the best = the lowest comes first). Skill scores out of 100 compared with all ranked players.</p>`;
 }
 
 function compare() {
@@ -456,15 +528,16 @@ function compare() {
     <div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>vs other ${p.pos.toLowerCase()}s</span></div>
     <div class="facts"><div><strong>${f1(p.ppg)}</strong>points /game</div><div><strong>${f1(p.rpg)}</strong>rebounds /game</div><div><strong>${f1(p.apg)}</strong>assists /game</div><div><strong>${f1(p.mpg)}</strong>minutes /game</div></div></div>`;
   const A = player(S.a), B = player(S.b);
-  const rows = [["ppg", "Points /game"], ["points_p36", "Points /36"], ["ts_pct", "True shooting %"], ["fg3m_p36", "Threes made /36"], ["fg3_pct", "3PT %"],
-    ["ft_pct", "FT %"], ["rebounds_p36", "Rebounds /36"], ["assists_p36", "Assists /36"], ["mpg", "Minutes /game"]];
-  $("#view").innerHTML = `<p class="eyebrow">Compare</p><h2>Player vs player</h2><p class="lead">Pick two ranked players. The profile chart shows scores out of 100 compared with all ranked players; the table shows the real figures.</p>
+  const rows = [...CATS.map(k => [k, CAT[k][0] + " score"]), ["ppg", "Points /game"], ["ts_pct", "True shooting %"], ["fg3_pct", "3PT %"], ["assists_p36", "Assists /36"],
+    ["ast_tov", "Assists per turnover"], ["oreb_p36", "Off. rebounds /36"], ["dreb_p36", "Def. rebounds /36"], ["steals_p36", "Steals /36"], ["blocks_p36", "Blocks /36"],
+    ["fouls_p36", "Fouls /36"], ["games_share", "Games played %"], ["mpg", "Minutes /game"], ["plus_minus_p36", "Plus-minus /36"]];
+  $("#view").innerHTML = `<p class="eyebrow">Compare</p><h2>Player vs player</h2><p class="lead">Pick two ranked players. The profile chart shows the six skill scores out of 100 (compared with all ranked players); the table shows the scores and the real figures. For turnovers and fouls, lower wins.</p>
     <div class="duel">${side("a", A)}<div><div id="rad" style="max-width:440px;margin:0 auto"></div>
       <div class="legend" style="justify-content:center"><span><i style="background:var(--a)"></i>${esc(A.name)}</span><span><i style="background:var(--b)"></i>${esc(B.name)}</span></div>
-      <table class="cmp"><tbody>${rows.map(([k, l]) => { const a = A[k], b = B[k], fm = M[k][1];
-        return `<tr><td class="va ${a != null && (b == null || a > b) ? "win" : ""}">${fm(a)}</td><td class="mid">${l}</td><td class="vb ${b != null && (a == null || b > a) ? "win" : ""}">${fm(b)}</td></tr>`; }).join("")}</tbody></table></div>
+      <table class="cmp"><tbody>${rows.map(([k, l]) => { const a = value(A, k), b = value(B, k), fm = fmt(k), s = LOWER.has(k) ? -1 : 1;
+        return `<tr><td class="va ${a != null && (b == null || s * a > s * b) ? "win" : ""}">${fm(a)}</td><td class="mid">${l}</td><td class="vb ${b != null && (a == null || s * b > s * a) ? "win" : ""}">${fm(b)}</td></tr>`; }).join("")}</tbody></table></div>
     ${side("b", B)}</div>`;
-  radar($("#rad"), RADAR.map(k => [M[k][0]]), [{vals: RADAR.map(k => A.pct?.[k]), color: "var(--a)"}, {vals: RADAR.map(k => B.pct?.[k]), color: "var(--b)"}], 440);
+  radar($("#rad"), CATS.map(k => [CAT[k][0]]), [{vals: CATS.map(k => A.cats?.[k]), color: "var(--a)"}, {vals: CATS.map(k => B.cats?.[k]), color: "var(--b)"}], 440);
 }
 
 // ---------------------------------------------------------------- panels
@@ -473,17 +546,22 @@ function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classL
 function playerPanel(id) {
   const p = player(id); if (!p) return;
   history.replaceState(null, "", "#p=" + id);
-  const roles = p.roles ? Object.entries(p.roles).map(([r, v]) => `<div class="bar" style="--c:${ROLE[r][1]}"><span>${ROLE[r][0]}</span><span class="t"><i style="width:${v ?? 0}%"></i></span><b>${f0(v)}</b></div>`).join("") : "";
+  const bars = p.cats ? CATS.map(k => `<div class="bar" style="--c:${CAT[k][1]}" ${tip(`<b>${CAT[k][0]}</b>vs all ranked players: ${f0(p.cats[k])}<br>vs other ${p.pos.toLowerCase()}s: ${f0(p.pos_cats?.[k])}`)}><span>${CAT[k][0]}</span><span class="t"><i style="width:${p.cats[k] ?? 0}%"></i></span><b>${f0(p.cats[k])}</b></div>`).join("") : "";
+  const form = p.recent_ppg != null ? `<p class="note">Form: ${f1(p.recent_ppg)} points per game in the last 10 games, ${f1(p.before_ppg)} in the games before (${sgn(p.recent_ppg - p.before_ppg)}).</p>` : "";
   openSheet(`<div class="ph">${logo(p.team)}<div><div class="name">${esc(p.name)}</div><div class="club">${metaLine(p)}${p.starts != null ? ` · ${p.starts} starts` : ""}</div></div></div>
     ${p.q ? `<div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>compared with other ${p.pos.toLowerCase()}s</span></div>` : `<p class="note">Not ranked: fewer than ${D.meta.min_minutes} minutes or ${D.meta.min_games} games.</p>`}
-    <div class="statgrid"><div><strong>${f1(p.ppg)}</strong>points /g</div><div><strong>${f1(p.rpg)}</strong>rebounds /g</div><div><strong>${f1(p.apg)}</strong>assists /g</div><div><strong>${f1(p.mpg)}</strong>minutes /g</div>
-      <div><strong>${pc(p.ts_pct)}</strong>true shooting</div><div><strong>${pc(p.fg3_pct)}</strong>3PT (${p.fg3m}/${p.fg3a})</div><div><strong>${pc(p.ft_pct)}</strong>free throws</div><div><strong>${f1(p.points_p36)}</strong>points /36</div></div>
-    ${roles ? `<h3>Role scores</h3><div class="bars">${roles}</div>` : ""}
-    ${p.pct ? `<h3>Profile</h3><div id="prad" style="max-width:400px;margin:0 auto"></div><p class="note">Score out of 100 per skill compared with all ranked players (outer edge = best). The real figure is under each label.</p>` : ""}
+    <p class="note" style="margin-top:0">Played ${p.games} of ${p.team_games} team games (${pc0(p.games_share)}) · ${f1(p.mpg)} minutes per game</p>
+    <div class="statgrid"><div><strong>${f1(p.ppg)}</strong>points /g</div><div><strong>${f1(p.rpg)}</strong>rebounds /g</div><div><strong>${f1(p.apg)}</strong>assists /g</div><div><strong>${pc(p.ts_pct)}</strong>true shooting</div>
+      <div><strong>${pc(p.fg3_pct)}</strong>3PT (${p.fg3m}/${p.fg3a})</div><div><strong>${f1(p.steals_p36)}</strong>steals /36</div><div><strong>${f1(p.blocks_p36)}</strong>blocks /36</div><div><strong>${f2(p.ast_tov)}</strong>assists per turnover</div>
+      <div><strong>${f1(p.oreb_p36)}</strong>off. reb /36</div><div><strong>${f1(p.dreb_p36)}</strong>def. reb /36</div><div><strong>${f1(p.fouls_p36)}</strong>fouls /36</div><div><strong>${sgn(p.plus_minus_p36)}</strong>plus-minus /36</div></div>
+    <p class="note" style="margin-top:-4px">Plus-minus = point difference while he is on the court. Shown, but not in the scores: it depends a lot on his teammates.</p>
+    ${bars ? `<h3 style="margin-top:14px">Skill scores</h3><div class="bars">${bars}</div><p class="note">Out of 100 compared with all ranked players (hover for the score within his position, which makes up the player score).</p>
+      <div id="prad" style="max-width:400px;margin:0 auto"></div>` : ""}
+    ${form}
     <div class="btnrow">${p.q ? `<button class="btn" data-cmp="${p.id}">Compare with another player</button>` : ""}<button class="btn" data-click="t${p.team}">${esc(team(p.team).name)} profile</button></div>
-    ${p.log ? `<h3>Last ${p.log.length} games</h3><div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th></tr></thead>
-      <tbody>${[...p.log].reverse().map(g => `<tr><td class="l">${g.date.slice(5)}</td><td class="l"><span class="tm">${logo(g.opp)}${esc(team(g.opp)?.name || "")}</span></td><td>${g.min}</td><td><b>${g.pts}</b></td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td></tr>`).join("")}</tbody></table></div>` : ""}`);
-  if (p.pct) radar($("#prad"), RADAR.map(k => [M[k][0], M[k][1](p[k])]), [{vals: RADAR.map(k => p.pct[k]), color: `var(--${POS[p.pos] || "F"})`}], 400);
+    ${p.log ? `<h3>Last ${p.log.length} games</h3><div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Stl</th><th>Blk</th><th>Tov</th><th>+/-</th></tr></thead>
+      <tbody>${[...p.log].reverse().map(g => `<tr><td class="l">${g.date.slice(5)}</td><td class="l"><span class="tm">${logo(g.opp)}${esc(team(g.opp)?.name || "")}</span></td><td>${g.min}</td><td><b>${g.pts}</b></td><td>${g.reb}</td><td>${g.ast}</td><td>${g.stl}</td><td>${g.blk}</td><td>${g.tov}</td><td>${sgn(g.pm).replace(".0", "")}</td></tr>`).join("")}</tbody></table></div>` : ""}`);
+  if (p.cats) radar($("#prad"), CATS.map(k => [CAT[k][0], f0(p.cats[k])]), [{vals: CATS.map(k => p.cats[k]), color: `var(--${POS[p.pos] || "F"})`}], 400);
 }
 function teamPanel(id) {
   const t = team(id); if (!t) return;
@@ -529,7 +607,7 @@ document.addEventListener("click", e => {
   if (b.dataset.go) { history.replaceState(null, "", "#" + b.dataset.go); return show(b.dataset.go); }
   if (b.dataset.tc) { S.tchart = b.dataset.tc; document.querySelectorAll("#tch button").forEach(x => x.setAttribute("aria-pressed", x === b)); return drawTeamChart(); }
   if (b.dataset.ts) { S.tdir = S.tsort === b.dataset.ts ? -S.tdir : -1; S.tsort = b.dataset.ts; return teamTable(); }
-  if (b.dataset.role) { S.role = b.dataset.role; S.sort = null; S.dir = -1; S.limit = 40; return players(); }
+  if (b.dataset.cat) { S.cat = b.dataset.cat; S.sort = null; S.dir = -1; S.limit = 40; return players(); }
   if (b.dataset.pos) { S.pos = b.dataset.pos; S.limit = 40; document.querySelectorAll("#poss button").forEach(x => x.setAttribute("aria-pressed", x === b)); return drawPlayers(); }
   if (b.dataset.ps) { S.dir = (S.sort || null) === b.dataset.ps ? -S.dir : -1; S.sort = b.dataset.ps; return playerTable(playerPool()); }
   if (b.id === "pmore") { S.limit += 60; return playerTable(playerPool()); }
@@ -542,14 +620,14 @@ document.addEventListener("keydown", e => {
 document.addEventListener("change", e => {
   const id = e.target.id;
   if (id === "tsel") { S.team = e.target.value; S.limit = 40; drawPlayers(); }
-  if (id === "per") { S.per = e.target.value; S.sort = null; playerTable(playerPool()); }
+  if (id === "csel") { S.conf = e.target.value; S.limit = 40; drawPlayers(); }
   if (id === "rk") { S.ranked = e.target.checked; drawPlayers(); }
-  if (id === "xs") { S.x = e.target.value; drawPlayers(); }
-  if (id === "ys") { S.y = e.target.value; drawPlayers(); }
+  if (id === "bn") { S.bench = e.target.checked; drawPlayers(); }
   if (id === "sela") { S.a = +e.target.value; compare(); }
   if (id === "selb") { S.b = +e.target.value; compare(); }
 });
 $("#q").addEventListener("input", e => search(e.target.value));
+document.addEventListener("input", e => { if (e.target.id === "hl") { S.hl = e.target.value; drawPlayers(); } });
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === "teams") drawTeamChart(); if (S.view === "players") drawPlayers(); }, 150); });
 
 fetch("data/nba.json").then(r => r.json()).then(d => {
@@ -558,7 +636,7 @@ fetch("data/nba.json").then(r => r.json()).then(d => {
   $("#season").textContent = m.season;
   $("#sub").textContent = `Regular season · situation on ${date} · ${m.played} of ${m.total.toLocaleString("en")} games played`;
   $("#foot").innerHTML = `Data: NBA API of API-Sports, updated every week. Regular season only (preseason games are left out).
-    Positions = the position a player played most often in the box scores. · Made by <a href="../portfolio/">Oskar Allaert</a>`;
+    Positions = the position a player played most often in the box scores. Scores: share of ranked players with a worse figure; player score = scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1 (compared within the position). · Made by <a href="../portfolio/">Oskar Allaert</a>`;
   const h = location.hash.slice(1);
   if (h.startsWith("p=")) { show("players"); playerPanel(+h.slice(2)); }
   else if (h.startsWith("t=")) { show("standings"); teamPanel(+h.slice(2)); }
