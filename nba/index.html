@@ -398,7 +398,7 @@ function players() {
   const opts = Object.entries(M).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join("");
   const teamsOpt = [...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
   $("#view").innerHTML = `<p class="eyebrow">Players</p><h2>Player rankings</h2>
-    <p class="lead">Pick a role, filter, and click a player for his profile. Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes, ${D.meta.min_games}+ games) he is better than. * = position guessed from his profile.</p>
+    <p class="lead">Pick a role, filter, and click a player for his profile. Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes, ${D.meta.min_games}+ games) he is better than. </p>
     <div class="tabs" id="roles">${Object.entries(ROLE).map(([k, [l]]) => `<button data-role="${k}" aria-pressed="${S.role === k}">${l}</button>`).join("")}</div>
     <div class="controls">
       <div class="tabs" style="margin:0" id="poss">${[["all", "All"], ["Guard", "Guards"], ["Forward", "Forwards"], ["Center", "Centres"]].map(([k, l]) => `<button data-pos="${k}" aria-pressed="${S.pos === k}">${l}</button>`).join("")}</div>
@@ -557,9 +557,8 @@ fetch("data/nba.json").then(r => r.json()).then(d => {
   const m = d.meta, date = new Date(m.date + "T12:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"});
   $("#season").textContent = m.season;
   $("#sub").textContent = `Regular season · situation on ${date} · ${m.played} of ${m.total.toLocaleString("en")} games played`;
-  $("#foot").innerHTML = `Data: API-Basketball (API-Sports), updated every week. NBA Cup quarter- and semi-finals count like in the official standings; preseason and the Cup final do not.
-    Shooting figures leave out the ~1 in 9 box scores whose shooting does not add up. Positions from team rosters, otherwise guessed from the player's profile (*).
-    · Made by <a href="../portfolio/">Oskar Allaert</a>`;
+  $("#foot").innerHTML = `Data: NBA API of API-Sports, updated every week. Regular season only (preseason games are left out).
+    Positions = the position a player played most often in the box scores. · Made by <a href="../portfolio/">Oskar Allaert</a>`;
   const h = location.hash.slice(1);
   if (h.startsWith("p=")) { show("players"); playerPanel(+h.slice(2)); }
   else if (h.startsWith("t=")) { show("standings"); teamPanel(+h.slice(2)); }
