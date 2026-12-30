@@ -1,0 +1,568 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NBA Season analysis 2026-27</title>
+<meta name="description" content="Interactive NBA season analysis: standings, team styles, player rankings and player comparison.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Same family as the JPL dossier and the PDF reports: navy band, OA mark, Barlow Condensed for figures, Inter for text.
+   Red accent (NBA report), position colours as in the PDF: guard purple, forward green, centre blue. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1220);--ink:light-dark(#141b2b,#e8ecf4);--muted:light-dark(#4f586b,#a7b0c2);
+  --line:light-dark(#e2e6ee,#26324a);--soft:light-dark(#f3f5f9,#121b2d);--navy:light-dark(#0c1a3a,#c9d6f2);--band:#0c1a3a;--gold:#f2b134;
+  --red:light-dark(#d7263d,#ff5a6e);--a:light-dark(#2563eb,#6b97ff);--b:light-dark(#e0570b,#ff8c42);
+  --G:light-dark(#6250d6,#9d8fff);--F:light-dark(#11956a,#34d399);--C:light-dark(#2a78d6,#6aa8ff);
+  --scorer:light-dark(#d7263d,#ff5a6e);--shooter:light-dark(#e0570b,#ff8c42);--playmaker:light-dark(#6250d6,#9d8fff);
+  --rebounder:light-dark(#2a78d6,#6aa8ff);--bench:light-dark(#11956a,#34d399);--form:light-dark(#b07400,#f2b134);
+  --pos:light-dark(#2a78d6,#6aa8ff);--neg:light-dark(#d64545,#ff6b6b);--w:#1f9d55;--l:#d64545;--court:light-dark(#f6efe2,#1d2638);--courtline:light-dark(#d6cbb5,#3a4766)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.mark{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none}
+.mono{display:grid;place-items:center;width:36px;height:36px;border-radius:7px;background:var(--gold);color:#0c1a3a;font:700 17px "Barlow Condensed",sans-serif}
+.mark b{display:block;font:600 15px/1.2 Inter,sans-serif}.mark span{display:block;font-size:13px;color:#c4cee3}
+.search{position:relative;width:min(340px,100%)}
+.search input{width:100%;font:16px Inter,sans-serif;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:9px 12px;min-height:44px}
+.search input::placeholder{color:#c4cee3}
+.results{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-height:340px;overflow:auto;padding:4px}
+.results button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px;font:15px Inter,sans-serif;color:var(--ink);cursor:pointer;min-height:44px}
+.results button[aria-selected=true],.results button:hover{background:var(--soft)}
+.results img{width:24px;height:24px;object-fit:contain}.results small{display:block;color:var(--muted);font-size:13px}
+.card .search input{color:var(--ink);background:var(--soft);border-color:var(--line)}.card .search input::placeholder{color:var(--muted)}
+.eyeb{font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ff8a98;margin:0 0 4px}
+h1{font:700 clamp(34px,5vw,50px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.sub{color:#c4cee3;margin:6px 0 14px;font-size:15px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{font:600 15px Inter,sans-serif;color:#c4cee3;background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;min-height:46px;cursor:pointer;white-space:nowrap}
+nav button[aria-current=true]{color:#fff;border-bottom-color:var(--red)}
+.view{padding-block:24px 40px}
+.eyebrow{font:600 13px Inter,sans-serif;letter-spacing:.02em;color:var(--navy);margin:0 0 4px}
+h2{font:600 24px/1.25 Inter,sans-serif;margin:0 0 4px}h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 8px}
+.lead{margin:0 0 14px;color:var(--muted);font-size:14px}.note{margin:8px 0 0;color:var(--muted);font-size:13px}
+.block{margin-top:34px}
+.figs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:26px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .k{display:block;font:600 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--navy)}
+.kpi b{display:block;font:700 28px/1.15 "Barlow Condensed",sans-serif;margin:2px 0}.kpi span.d{font-size:13px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.hc{border:1px solid var(--line);border-left:4px solid var(--c,var(--navy));border-radius:10px;padding:12px 14px;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.hc:hover{background:var(--soft)}
+.hc .k{font:600 12px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.hc .nm{display:flex;gap:8px;align-items:center;font:700 22px/1.15 "Barlow Condensed",sans-serif;margin:4px 0 0}
+.hc .nm img{width:22px;height:22px;object-fit:contain}
+.hc .mt{font-size:13px;color:var(--muted)}
+.hc .st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.hc .st b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif}.hc .st span{font-size:12px;color:var(--muted)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.split.w{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{font:600 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer}
+.tabs button:hover{border-color:var(--muted)}
+.tabs button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.controls label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+select,.controls input[type=text]{font:15px Inter,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:40px}
+button:focus-visible,input:focus-visible,select:focus-visible,[data-tip]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-size:13px;font-weight:600;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--ink)}th[aria-sort]{color:var(--ink)}
+th[aria-sort=descending]::after{content:" ↓"}th[aria-sort=ascending]::after{content:" ↑"}
+td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.l,td.l{text-align:left}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
+td:first-child{border-left:4px solid transparent}
+tr.z1 td:first-child{border-left-color:var(--red)}tr.z2 td:first-child{border-left-color:var(--muted)}
+tr.cut td{border-bottom:2px solid var(--muted)}
+.tm{display:flex;gap:8px;align-items:center}.tm img{width:20px;height:20px;object-fit:contain}
+.pos{display:inline-grid;place-items:center;min-width:22px;height:20px;border-radius:4px;padding:0 4px;color:#fff;font:700 12px Inter,sans-serif}
+.pG{background:var(--G)}.pF{background:var(--F)}.pC{background:var(--C)}
+.guess{color:var(--muted);font-size:12px}
+.form{display:inline-flex;gap:3px}.form i{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:3px;font:700 10px Inter,sans-serif;color:#fff;font-style:normal}
+.mini{display:inline-flex;gap:2px;vertical-align:-2px}.mini i{width:6px;height:14px;border-radius:2px}
+.fW{background:var(--w)}.fL{background:var(--l)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend i.sq{border-radius:2px}
+.fig{position:relative;height:clamp(360px,42vw,540px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg{overflow:visible}svg text{font:12.5px Inter,sans-serif;fill:var(--ink)}svg .ax{fill:var(--muted)}
+svg .lbl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-weight:600}
+.dim{opacity:.18}
+.heat td.h{color:#fff;font-weight:600;text-align:center}
+.heat td.h.lt{color:var(--ink)}
+.court{position:relative;aspect-ratio:50/44;max-height:520px;margin:0 auto;border-radius:10px;background:var(--court);overflow:hidden;border:2px solid var(--courtline)}
+.court .key{position:absolute;left:34%;right:34%;bottom:0;height:43%;border:2px solid var(--courtline);border-bottom:0}
+.court .arc{position:absolute;left:6%;right:6%;bottom:-42%;height:142%;border:2px solid var(--courtline);border-radius:50%}
+.court .hoop{position:absolute;left:50%;bottom:9%;width:18px;height:18px;margin-left:-9px;border:3px solid var(--red);border-radius:50%}
+.chip{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;text-align:center;width:30%;z-index:1;background:none;border:0;cursor:pointer;color:inherit;font:inherit}
+.chip .ball{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;color:#fff;font:700 22px "Barlow Condensed",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.chip b{font:700 16px/1.1 "Barlow Condensed",sans-serif;margin-top:4px}
+.chip span{font-size:12px;color:var(--muted)}
+.leaders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.ll h3{display:flex;align-items:center;gap:8px}.ll h3 i{width:10px;height:10px;border-radius:2px;background:var(--c)}
+.ll ol{margin:0;padding:0;list-style:none}
+.ll li button{display:grid;grid-template-columns:20px 22px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:6px 2px;font:14px Inter,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+.ll li button:hover{background:var(--soft)}.ll li img{width:20px;height:20px;object-fit:contain}
+.ll li b{font:700 17px "Barlow Condensed",sans-serif}.ll li span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more{margin-top:12px;font:600 14px Inter,sans-serif;background:none;border:1px solid var(--line);border-radius:8px;color:var(--ink);min-height:40px;padding:0 14px;cursor:pointer}
+/* compare */
+.duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px}
+.pick{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.badge{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 12px Inter,sans-serif;margin-right:6px;vertical-align:-4px}
+.ba{background:var(--a)}.bb{background:var(--b)}
+.who{display:flex;gap:12px;align-items:center;margin-top:14px}.who img{width:40px;height:40px;object-fit:contain}
+.name{font:700 28px/1.05 "Barlow Condensed",sans-serif}.a .name{color:var(--a)}.b .name{color:var(--b)}
+.club{color:var(--muted);font-size:14px}
+.score{display:flex;align-items:baseline;gap:8px;margin:14px 0 4px}.score b{font:700 50px/1 "Barlow Condensed",sans-serif}.score span{color:var(--muted);font-size:14px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.facts div{font-size:13px;color:var(--muted)}.facts strong{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.cmp{width:100%;margin-top:18px}.cmp td{text-align:center}.cmp td.va{text-align:right}.cmp td.vb{text-align:left}
+.cmp td.mid{color:var(--muted);font-size:13px;width:34%}
+.cmp .win{font-weight:700}.cmp .va.win{color:var(--a)}.cmp .vb.win{color:var(--b)}
+/* panel */
+.sheet{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.18);z-index:40;overflow:auto;padding:20px 22px 40px;transform:translateX(105%);transition:transform .2s}
+.sheet.open{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(5,10,20,.35);z-index:35;display:none}.scrim.open{display:block}
+.close{position:sticky;top:0;float:right;font:600 14px Inter,sans-serif;background:var(--soft);border:1px solid var(--line);border-radius:8px;color:var(--ink);min-height:38px;padding:0 12px;cursor:pointer;z-index:2}
+.ph{display:flex;gap:12px;align-items:center;margin:4px 0 10px}.ph img{width:52px;height:52px;object-fit:contain}
+.ph .name{font-size:32px}
+.bars{display:grid;gap:8px;margin:10px 0}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.4em;gap:10px;align-items:center;font-size:13px}
+.bar .t{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.bar .t i{display:block;height:100%;border-radius:5px;background:var(--c)}
+.bar b{font:700 16px "Barlow Condensed",sans-serif;text-align:right}
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.statgrid div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.statgrid strong{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:38px;cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:8px 10px;font-size:13px;max-width:260px;display:none}
+#tip b{display:block;font-size:14px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding-block:18px 30px}
+footer a{color:inherit}
+@media (max-width:900px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .split,.split.w,.duel,.leaders{grid-template-columns:minmax(0,1fr)}.statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="pad">
+  <div class="wrap">
+    <div class="top">
+      <a class="mark" href="../portfolio/"><span class="mono">OA</span><span><b>Oskar Allaert</b><span>Sports analytics</span></span></a>
+      <div class="search"><input id="q" type="search" placeholder="Search a player or team" autocomplete="off" aria-label="Search a player or team"><div class="results" id="qres" hidden></div></div>
+    </div>
+    <p class="eyeb">Season analysis</p>
+    <h1>NBA <span id="season"></span></h1>
+    <p class="sub" id="sub"></p>
+    <nav id="nav" aria-label="Views">
+      <button data-v="overview">Overview</button><button data-v="standings">Standings</button><button data-v="teams">Teams</button><button data-v="players">Players</button><button data-v="compare">Compare</button>
+    </nav>
+  </div>
+</header>
+<main class="pad"><div class="wrap view" id="view"></div></main>
+<footer class="pad"><div class="wrap" id="foot"></div></footer>
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" aria-label="Details"></aside>
+<div id="tip" role="tooltip"></div>
+
+<script>
+const D = {};                       // data: meta, teams, players
+const S = {view: "overview", tchart: "attack", role: "score", per: "game", pos: "all", team: "all", ranked: true,
+           sort: null, dir: -1, limit: 40, x: "ts_pct", y: "points_p36", a: null, b: null, tsort: "win_pct", tdir: -1};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const f1 = v => v == null ? "–" : (+v).toFixed(1);
+const f0 = v => v == null ? "–" : Math.round(v).toString();
+const pc = v => v == null ? "–" : (+v).toFixed(1) + "%";
+const sgn = v => v == null ? "–" : (v > 0 ? "+" : "") + (+v).toFixed(1);
+const POS = {Guard: "G", Forward: "F", Center: "C"};
+const ROLE = {score: ["Player score", "var(--red)"], scorer: ["Scorers", "var(--scorer)"], shooter: ["Shooters", "var(--shooter)"],
+  playmaker: ["Playmakers", "var(--playmaker)"], rebounder: ["Rebounders", "var(--rebounder)"], bench: ["Bench", "var(--bench)"], form: ["In form", "var(--form)"]};
+// metrics: key -> [label, formatter, per-game twin for the per-36 toggle]
+const M = {
+  ppg: ["Points /game", f1], rpg: ["Rebounds /game", f1], apg: ["Assists /game", f1], mpg: ["Minutes /game", f1],
+  points_p36: ["Points /36", f1], rebounds_p36: ["Rebounds /36", f1], assists_p36: ["Assists /36", f1],
+  fg3m_p36: ["Threes made /36", f1], fg3a_p36: ["3PT attempts /36", f1], fta_p36: ["FT attempts /36", f1],
+  ts_pct: ["True shooting %", pc], fg3_pct: ["3PT %", pc], ft_pct: ["FT %", pc], score: ["Player score", f0]};
+const RADAR = ["points_p36", "ts_pct", "fg3m_p36", "fg3_pct", "ft_pct", "rebounds_p36", "assists_p36", "mpg"];
+const team = id => D.tm[id];
+const player = id => D.pm[id];
+const logo = (id, cls = "") => team(id)?.logo ? `<img class="${cls}" src="${team(id).logo}" alt="">` : "";
+const posTag = p => `<span class="pos p${POS[p.pos] || "F"}">${POS[p.pos] || "?"}</span>${p.guess ? '<span class="guess">*</span>' : ""}`;
+
+// ---------------------------------------------------------------- tooltip
+const TIPS = {};
+let tipN = 0;
+const tip = html => { const k = "t" + (tipN++); TIPS[k] = html; return `data-tip="${k}"`; };
+document.addEventListener("pointermove", e => {
+  const el = e.target.closest?.("[data-tip]"), t = $("#tip");
+  if (!el || !TIPS[el.dataset.tip]) { t.style.display = "none"; return; }
+  t.innerHTML = TIPS[el.dataset.tip]; t.style.display = "block";
+  const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px";
+  t.style.top = (e.clientY + h + 20 > innerHeight ? e.clientY - h - 12 : e.clientY + 14) + "px";
+});
+
+// ---------------------------------------------------------------- svg charts
+function ticks(lo, hi, n = 5) {
+  const step0 = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0);
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+// points: [{x, y, r, color, img, label, tip, click, dim}]
+function scatter(el, pts, o) {
+  const W = el.clientWidth || 800, H = el.clientHeight || 460, m = {l: 58, r: 18, t: 14, b: 48};
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const pad = (a, b) => (b - a || 1) * 0.07;
+  let [x0, x1] = [Math.min(...xs), Math.max(...xs)], [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  [x0, x1] = [x0 - pad(x0, x1), x1 + pad(x0, x1)]; [y0, y1] = [y0 - pad(y0, y1), y1 + pad(y0, y1)];
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = v => o.invertY ? m.t + (v - y0) / (y1 - y0) * (H - m.t - m.b) : H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || "")}">`;
+  for (const v of ticks(x0, x1)) s += `<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line)"/><text class="ax" x="${X(v)}" y="${H - m.b + 18}" text-anchor="middle">${v}</text>`;
+  for (const v of ticks(y0, y1)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="ax" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  if (o.diag) for (const d of [-10, -5, 0, 5, 10]) {
+    const a = Math.max(x0, y0 + d), b = Math.min(x1, y1 + d);
+    if (a < b) s += `<line x1="${X(a)}" y1="${Y(a - d)}" x2="${X(b)}" y2="${Y(b - d)}" stroke="var(--muted)" stroke-opacity="${d ? .25 : .6}" stroke-dasharray="${d ? "" : "5 4"}"/>`;
+  }
+  if (o.avgX != null) s += `<line x1="${X(o.avgX)}" x2="${X(o.avgX)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
+  if (o.avgY != null) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(o.avgY)}" y2="${Y(o.avgY)}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
+  s += `<text class="ax" x="${(m.l + W - m.r) / 2}" y="${H - 8}" text-anchor="middle">${esc(o.xl)}</text>`;
+  s += `<text class="ax" transform="translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">${esc(o.yl)}</text>`;
+  const order = [...pts].sort((a, b) => (a.dim ? 0 : 1) - (b.dim ? 0 : 1));
+  for (const p of order) {
+    const attrs = `${p.tip ? tip(p.tip) : ""} ${p.click ? `data-click="${p.click}" tabindex="0"` : ""} class="${p.dim ? "dim" : ""}" style="cursor:pointer"`;
+    if (p.img) s += `<image href="${p.img}" x="${X(p.x) - 13}" y="${Y(p.y) - 13}" width="26" height="26" ${attrs}/>`;
+    else s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${p.r || 5}" fill="${p.color}" fill-opacity=".8" stroke="var(--bg)" stroke-width="1.5" ${attrs}/>`;
+  }
+  const placed = [];   // simple collision check: skip a label that would overlap one already drawn
+  for (const p of pts.filter(p => p.label && !p.dim)) {
+    const w = p.label.length * 7, right = X(p.x) + 8 + w > W - m.r;
+    const x = right ? X(p.x) - 8 : X(p.x) + 8, y = Y(p.y) - 7, x0b = right ? x - w : x;
+    if (placed.some(q => x0b < q.x1 && x0b + w > q.x0 && Math.abs(y - q.y) < 15)) continue;
+    placed.push({x0: x0b, x1: x0b + w, y});
+    s += `<text class="lbl" x="${x}" y="${y}" text-anchor="${right ? "end" : "start"}">${esc(p.label)}</text>`;
+  }
+  if (o.corners) for (const [t, x, y, a, col] of o.corners)
+    s += `<text x="${x ? W - m.r - 6 : m.l + 6}" y="${y ? m.t + 16 : H - m.b - 8}" text-anchor="${a}" fill="${col}" style="font-weight:700;font-size:12px;letter-spacing:.04em">${t}</text>`;
+  el.innerHTML = s + "</svg>";
+}
+// series: [{vals:[0-100], color}]
+function radar(el, labels, series, size = 380) {
+  const c = size / 2, R = size / 2 - 95, n = labels.length;
+  const pt = (i, v) => [c + Math.sin(2 * Math.PI * i / n) * R * v / 100, c - Math.cos(2 * Math.PI * i / n) * R * v / 100];
+  let s = `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Profile chart">`;
+  for (const g of [25, 50, 75, 100]) s += `<polygon points="${labels.map((_, i) => pt(i, g).join(",")).join(" ")}" fill="none" stroke="var(--line)"/>`;
+  labels.forEach((l, i) => {
+    const [x, y] = pt(i, 100), [lx, ly] = pt(i, 122);
+    s += `<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--line)"/>`;
+    const a = Math.abs(lx - c) < 8 ? "middle" : lx > c ? "start" : "end";
+    s += `<text x="${lx}" y="${ly}" text-anchor="${a}" style="font-size:11.5px">${l.map((t, j) => `<tspan x="${lx}" dy="${j ? 14 : 0}" ${j ? 'class="ax"' : 'style="font-weight:600"'}>${esc(t)}</tspan>`).join("")}</text>`;
+  });
+  for (const se of series) {
+    const p = se.vals.map((v, i) => pt(i, v ?? 0).join(",")).join(" ");
+    s += `<polygon points="${p}" fill="${se.color}" fill-opacity=".18" stroke="${se.color}" stroke-width="2"/>`;
+  }
+  el.innerHTML = s + "</svg>";
+}
+
+// ---------------------------------------------------------------- helpers
+const ranked = () => D.players.filter(p => p.q);
+function value(p, k) {
+  if (k === "score") return p.score;
+  if (["scorer", "shooter", "playmaker", "rebounder"].includes(k)) return p.roles?.[k];
+  if (k === "bench") return p.start_share < 0.5 ? p.score : null;
+  if (k === "form") return p.recent_ppg != null ? +(p.recent_ppg - p.ppg).toFixed(1) : null;
+  return p[k];
+}
+const topBy = (k, n = 5, pool = ranked()) => pool.filter(p => value(p, k) != null).sort((a, b) => value(b, k) - value(a, k)).slice(0, n);
+const metaLine = p => `${esc(team(p.team)?.name)} · ${esc(p.pos)}${p.guess ? "*" : ""} · ${p.games} games`;
+function hcard(label, color, p, stats, click) {
+  return `<button class="hc" style="--c:${color}" data-click="${click}"><div class="k">${label}</div>
+    <div class="nm">${logo(p.team ?? p.id)}${esc(p.name)}</div><div class="mt">${p.games != null && p.pos ? metaLine(p) : esc(p.sub || "")}</div>
+    <div class="st">${stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div></button>`;
+}
+
+// ---------------------------------------------------------------- views
+function overview() {
+  const m = D.meta, best = topBy("score", 1)[0], sc = [...ranked()].sort((a, b) => b.ppg - a.ppg)[0];
+  const pm = topBy("playmaker", 1)[0], rb = topBy("rebounder", 1)[0], sh = topBy("shooter", 1)[0], bn = topBy("bench", 1)[0];
+  const fm = topBy("form", 1, D.players.filter(p => p.q && p.mpg >= 20))[0];
+  const bt = [...D.teams].sort((a, b) => b.win_pct - a.win_pct)[0];
+  let h = `<div class="figs">
+    <div class="kpi"><span class="k">Games played</span><b>${m.played} / ${m.total.toLocaleString("en")}</b><span class="d">regular season</span></div>
+    <div class="kpi"><span class="k">Players ranked</span><b>${m.ranked}</b><span class="d">${m.min_minutes}+ min, ${m.min_games}+ games</span></div>
+    <div class="kpi"><span class="k">Points per game</span><b>${f1(m.ppg)}</b><span class="d">per team</span></div>
+    <div class="kpi"><span class="k">Threes</span><b>${Math.round(m.fg3a_share * 100)}%</b><span class="d">of all shots</span></div>
+    <div class="kpi"><span class="k">Home wins</span><b>${Math.round(m.home_win * 100)}%</b><span class="d">of games</span></div></div>
+    <p class="eyebrow">Highlights</p><h2>The season so far</h2><p class="lead">Click a card for the full profile.</p><div class="cards">
+    ${hcard("Best player", "var(--red)", best, [[f0(best.score), "score"], [f1(best.ppg), "points /g"], [pc(best.ts_pct), "true shooting"]], "p" + best.id)}
+    ${hcard("Top scorer", "var(--scorer)", sc, [[f1(sc.ppg), "points /g"], [sc.points, "points"], [f1(sc.mpg), "minutes /g"]], "p" + sc.id)}
+    ${hcard("Best playmaker", "var(--playmaker)", pm, [[f1(pm.apg), "assists /g"], [f1(pm.assists_p36), "assists /36"], [f1(pm.ppg), "points /g"]], "p" + pm.id)}
+    ${hcard("Best rebounder", "var(--rebounder)", rb, [[f1(rb.rpg), "rebounds /g"], [f1(rb.rebounds_p36), "rebounds /36"], [f1(rb.ppg), "points /g"]], "p" + rb.id)}
+    ${hcard("Best shooter", "var(--shooter)", sh, [[pc(sh.fg3_pct), "3PT"], [sh.fg3m, "threes made"], [f1(sh.fg3a_p36), "attempts /36"]], "p" + sh.id)}
+    ${bn ? hcard("Best bench player", "var(--bench)", bn, [[f0(bn.score), "score"], [f1(bn.ppg), "points /g"], [f1(bn.mpg), "minutes /g"]], "p" + bn.id) : ""}
+    ${fm ? hcard("Hottest player", "var(--form)", fm, [[f1(fm.recent_ppg), "points last 10"], [f1(fm.ppg), "season"], [sgn(fm.recent_ppg - fm.ppg), "difference"]], "p" + fm.id) : ""}
+    ${hcard("Best team", "var(--navy)", {...bt, team: bt.id, sub: bt.conf + " Conference"}, [[`${bt.wins}-${bt.losses}`, "record"], [sgn(bt.margin), "point diff. /g"], [`${bt.last10_w}-${bt.last10_l}`, "last 10"]], "t" + bt.id)}
+    </div>
+    <div class="block split"><div><p class="eyebrow">Starting five</p><h2>Starting five of the season so far</h2>
+      <p class="lead">The two guards, two forwards and centre with the highest player score (compared with their position).</p>
+      <div class="court" id="court"><div class="arc"></div><div class="key"></div><div class="hoop"></div></div></div>
+    <div><p class="eyebrow">Leaders</p><h2>Top 5 per role</h2><p class="lead">Scores out of 100 compared with all ranked players.</p><div class="leaders">
+      ${["scorer", "shooter", "playmaker", "rebounder"].map(r => `<div class="ll" style="--c:${ROLE[r][1]}"><h3><i></i>${ROLE[r][0]}</h3><ol>
+        ${topBy(r).map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)}</span><b>${f0(value(p, r))}</b></button></li>`).join("")}</ol></div>`).join("")}
+      </div><button class="more" data-go="players">All players →</button></div></div>`;
+  $("#view").innerHTML = h;
+  const five = [...topBy("score", 2, ranked().filter(p => p.pos === "Guard")), ...topBy("score", 2, ranked().filter(p => p.pos === "Forward")),
+                ...topBy("score", 1, ranked().filter(p => p.pos === "Center"))];
+  const spots = {Guard: [[30, 22], [70, 22]], Forward: [[17, 55], [83, 55]], Center: [[50, 68]]}, used = {Guard: 0, Forward: 0, Center: 0};
+  $("#court").insertAdjacentHTML("beforeend", five.map(p => {
+    const [x, y] = spots[p.pos][used[p.pos]++];
+    return `<button class="chip" style="left:${x}%;top:${y}%" data-click="p${p.id}" ${tip(`<b>${esc(p.name)}</b>${f1(p.ppg)} pts · ${f1(p.rpg)} reb · ${f1(p.apg)} ast /game`)}>
+      <span class="ball" style="background:var(--${POS[p.pos]})">${f0(p.score)}</span><b>${esc(p.name)}</b><span>${esc(team(p.team).name)} · ${POS[p.pos]}${p.guess ? "*" : ""}</span></button>`;
+  }).join(""));
+}
+
+function standings() {
+  const conf = c => {
+    const ts = D.teams.filter(t => t.conf === c).sort((a, b) => b.win_pct - a.win_pct);
+    return `<div><h3>${c} Conference</h3><div class="scroll"><table><thead><tr><th>#</th><th class="l">Team</th><th>W</th><th>L</th><th>GB</th><th>Home</th><th>Away</th><th>Last 10</th><th>+/- /g</th></tr></thead><tbody>
+      ${ts.map((t, i) => `<tr class="click ${i < 6 ? "z1" : i < 10 ? "z2" : ""} ${i === 5 || i === 9 ? "cut" : ""}" data-click="t${t.id}">
+        <td>${i + 1}</td><td class="l"><span class="tm">${logo(t.id)}${esc(t.name)}</span></td><td>${t.wins}</td><td>${t.losses}</td><td>${t.games_behind ? f1(t.games_behind) : "–"}</td>
+        <td>${t.home_w}-${t.home_l}</td><td>${t.away_w}-${t.away_l}</td><td><span class="mini">${t.last.map(g => `<i class="f${g.pts > g.opp_pts ? "W" : "L"}" ${tip(`${g.date}: ${g.home ? "vs" : "at"} ${esc(team(g.opp)?.name)}, ${g.pts}-${g.opp_pts} (${g.pts > g.opp_pts ? "win" : "loss"})`)}></i>`).join("")}</span> ${t.last10_w}-${t.last10_l}</td>
+        <td>${sgn(t.margin)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  };
+  $("#view").innerHTML = `<p class="eyebrow">Standings</p><h2>East and West</h2>
+    <p class="lead">Red bar: places 1-6 go straight to the play-offs. Grey bar: places 7-10 play the play-in. GB = games behind the leader. Click a team for its profile.</p>
+    ${conf("Eastern")}<div class="block"></div>${conf("Western")}`;
+}
+
+function teams() {
+  const charts = {attack: "Attack and defence", threes: "Threes and efficiency", tempo: "Tempo and efficiency"};
+  $("#view").innerHTML = `<p class="eyebrow">Teams</p><h2>How teams play</h2>
+    <div class="tabs" id="tch">${Object.entries(charts).map(([k, l]) => `<button data-tc="${k}" aria-pressed="${S.tchart === k}">${l}</button>`).join("")}</div>
+    <p class="lead" id="tlead"></p><div class="fig" id="tfig"></div>
+    <div class="block"><p class="eyebrow">Team styles</p><h2>All teams at a glance</h2><p class="lead">Click a column to sort, a row for the team profile. Tempo = estimated possessions per game, league average = 100.</p>
+    <div class="scroll" id="ttab"></div></div>
+    <div class="block"><p class="eyebrow">Quarter by quarter</p><h2>Fast starters, strong finishers and comebacks</h2>
+    <p class="lead">Average point difference per quarter (<span style="color:var(--pos);font-weight:600">blue</span> = wins that quarter, <span style="color:var(--neg);font-weight:600">red</span> = loses it). Comebacks = won after trailing at half-time; blown leads = lost after leading at half-time; close games = decided by 5 points or fewer.</p>
+    <div class="scroll" id="qtab"></div></div>`;
+  drawTeamChart(); teamTable(); quarterTable();
+}
+function drawTeamChart() {
+  const T = D.teams, avg = k => T.reduce((s, t) => s + t[k], 0) / T.length;
+  const tipT = t => `<b>${esc(t.name)}</b>${t.wins}-${t.losses} · ${sgn(t.margin)} per game<br>Scored ${f1(t.ppg)} · conceded ${f1(t.opp_ppg)}<br>3PT share ${Math.round(t.fg3a_share * 100)}% · TS ${pc(t.ts_pct)} · tempo ${f1(t.tempo)}`;
+  const cfg = {
+    attack: [t => t.ppg, t => t.opp_ppg, "Points scored per game →", "Points conceded per game (top = better defence)", "Each logo is a team. Top right = scores a lot and concedes little. Dashed line = as many points scored as conceded.",
+             {invertY: true, diag: true, corners: [["GOOD ATTACK + GOOD DEFENCE", 1, 1, "end", "var(--bench)"], ["WEAK ATTACK + WEAK DEFENCE", 0, 0, "start", "var(--neg)"]]}],
+    threes: [t => t.fg3a_share * 100, t => t.ts_pct, "Share of shots that are three-pointers (%)", "True shooting % (scoring efficiency)", "Further right = more of the team's shots are threes. Higher = more points per shot. Dashed lines = league average.",
+             {avgX: avg("fg3a_share") * 100, avgY: avg("ts_pct")}],
+    tempo: [t => t.tempo, t => t.ts_pct, "Tempo (league average = 100)", "True shooting %", "Further right = faster games (more possessions). Higher = more efficient scoring.", {avgX: 100, avgY: avg("ts_pct")}]};
+  const [fx, fy, xl, yl, lead, o] = cfg[S.tchart];
+  $("#tlead").textContent = lead;
+  scatter($("#tfig"), T.map(t => ({x: fx(t), y: fy(t), img: t.logo, tip: tipT(t), click: "t" + t.id})), {xl, yl, aria: lead, ...o});
+}
+function teamTable() {
+  const cols = [["win_pct", "Win %", v => (v * 100).toFixed(0) + "%"], ["margin", "+/- /g", sgn], ["ppg", "Pts /g", f1], ["opp_ppg", "Opp /g", f1], ["tempo", "Tempo", f1],
+    ["fg3a_share", "3PT share", v => Math.round(v * 100) + "%"], ["ts_pct", "TS %", pc], ["ast_per_fgm", "Ast /basket", v => Math.round(v * 100) + "%"],
+    ["reb_pg", "Reb /g", f1], ["stl_pg", "Stl /g", f1], ["blk_pg", "Blk /g", f1], ["tov_pg", "Tov /g", f1]];
+  const ts = [...D.teams].sort((a, b) => S.tdir * (a[S.tsort] - b[S.tsort]));
+  $("#ttab").innerHTML = `<table><thead><tr><th>#</th><th class="l">Team</th>${cols.map(([k, l]) => `<th class="sort" data-ts="${k}" ${S.tsort === k ? `aria-sort="${S.tdir < 0 ? "descending" : "ascending"}"` : ""}>${l}</th>`).join("")}</tr></thead>
+    <tbody>${ts.map((t, i) => `<tr class="click" data-click="t${t.id}"><td>${i + 1}</td><td class="l"><span class="tm">${logo(t.id)}${esc(t.name)}</span></td>${cols.map(([k, , f]) => `<td>${f(t[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function heatCell(v, lim) {
+  const a = Math.min(Math.abs(v) / lim, 1), col = v >= 0 ? "var(--pos)" : "var(--neg)";
+  return `<td class="h ${a < .45 ? "lt" : ""}" style="background:color-mix(in srgb,${col} ${Math.round(a * 85)}%,transparent)">${sgn(v)}</td>`;
+}
+function quarterTable() {
+  const ts = [...D.teams].sort((a, b) => b.win_pct - a.win_pct);
+  const lim = Math.max(...ts.flatMap(t => [1, 2, 3, 4].map(q => Math.abs(t["q" + q + "_margin"]))));
+  $("#qtab").innerHTML = `<table class="heat"><thead><tr><th>#</th><th class="l">Team</th><th>1st Q</th><th>2nd Q</th><th>3rd Q</th><th>4th Q</th><th>Comebacks</th><th>Blown leads</th><th>Close games</th><th>Overtime</th></tr></thead>
+    <tbody>${ts.map((t, i) => `<tr class="click" data-click="t${t.id}"><td>${i + 1}</td><td class="l"><span class="tm">${logo(t.id)}${esc(t.name)}</span></td>
+      ${[1, 2, 3, 4].map(q => heatCell(t["q" + q + "_margin"], lim)).join("")}
+      <td>${t.comebacks} of ${t.trail_half}</td><td>${t.blown} of ${t.lead_half}</td><td>${t.close_w}-${t.close_l}</td><td>${t.ot_w}-${t.ot_l}</td></tr>`).join("")}</tbody></table>`;
+}
+
+function playerPool() {
+  return D.players.filter(p => (!S.ranked || p.q) && (S.pos === "all" || p.pos === S.pos) && (S.team === "all" || p.team === +S.team)
+    && (S.role !== "bench" || p.start_share < 0.5) && (S.role !== "form" || (p.recent_ppg != null && p.mpg >= 20)));
+}
+function players() {
+  const opts = Object.entries(M).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join("");
+  const teamsOpt = [...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+  $("#view").innerHTML = `<p class="eyebrow">Players</p><h2>Player rankings</h2>
+    <p class="lead">Pick a role, filter, and click a player for his profile. Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes, ${D.meta.min_games}+ games) he is better than. * = position guessed from his profile.</p>
+    <div class="tabs" id="roles">${Object.entries(ROLE).map(([k, [l]]) => `<button data-role="${k}" aria-pressed="${S.role === k}">${l}</button>`).join("")}</div>
+    <div class="controls">
+      <div class="tabs" style="margin:0" id="poss">${[["all", "All"], ["Guard", "Guards"], ["Forward", "Forwards"], ["Center", "Centres"]].map(([k, l]) => `<button data-pos="${k}" aria-pressed="${S.pos === k}">${l}</button>`).join("")}</div>
+      <label>Team <select id="tsel"><option value="all">All teams</option>${teamsOpt}</select></label>
+      <label>Figures <select id="per"><option value="game">Per game</option><option value="p36">Per 36 minutes</option></select></label>
+      <label><input type="checkbox" id="rk" ${S.ranked ? "checked" : ""}> Ranked players only</label>
+    </div>
+    <div class="split w"><div><div class="fig" id="pfig"></div>
+      <div class="legend"><span><i style="background:var(--G)"></i>Guard</span><span><i style="background:var(--F)"></i>Forward</span><span><i style="background:var(--C)"></i>Centre</span><span>Bigger dot = more minutes. Grey = outside the filter.</span></div></div>
+      <div><h3>Chart axes</h3><div class="controls" style="flex-direction:column;align-items:stretch">
+        <label>Across (x) <select id="xs">${opts}</select></label><label>Up (y) <select id="ys">${opts}</select></label></div>
+        <p class="note" id="pnote"></p></div></div>
+    <div class="block scroll" id="ptab"></div>`;
+  $("#tsel").value = S.team; $("#per").value = S.per; $("#xs").value = S.x; $("#ys").value = S.y;
+  drawPlayers();
+}
+function drawPlayers() {
+  const pool = playerPool(), ids = new Set(pool.map(p => p.id));
+  const base = D.players.filter(p => (!S.ranked || p.q) && value(p, S.x) != null && value(p, S.y) != null);
+  const lab = new Set([...[...base].filter(p => ids.has(p.id)).sort((a, b) => value(b, S.y) - value(a, S.y)).slice(0, 4),
+                       ...[...base].filter(p => ids.has(p.id)).sort((a, b) => value(b, S.x) - value(a, S.x)).slice(0, 3)].map(p => p.id));
+  const pts = base.map(p => ({
+    x: value(p, S.x), y: value(p, S.y), r: 3 + Math.sqrt(p.minutes) / 9, color: ids.has(p.id) ? `var(--${POS[p.pos] || "F"})` : "var(--muted)", dim: !ids.has(p.id),
+    label: lab.has(p.id) ? p.name : null,
+    tip: `<b>${esc(p.name)}</b>${esc(team(p.team)?.name)} · ${esc(p.pos)}${p.guess ? "*" : ""}<br>${M[S.x][0]}: ${M[S.x][1](value(p, S.x))}<br>${M[S.y][0]}: ${M[S.y][1](value(p, S.y))}`,
+    click: "p" + p.id}));
+  scatter($("#pfig"), pts, {xl: M[S.x][0], yl: M[S.y][0], aria: "Player scatter"});
+  $("#pnote").textContent = `${pool.length} players match the filter. Shooting figures (TS%, 3PT%, FT%) need enough attempts and only use reliable box scores.`;
+  playerTable(pool);
+}
+function playerTable(pool) {
+  const per = S.per === "p36";
+  const roleCol = S.role === "score" || S.role === "bench" ? null : S.role === "form" ? ["form", "Last 10 vs season", sgn] : [S.role, ROLE[S.role][0].replace(/s$/, "") + " score", f0];
+  const cols = [["games", "G", f0], ["mpg", "Min", f1], [per ? "points_p36" : "ppg", "Pts", f1], [per ? "rebounds_p36" : "rpg", "Reb", f1],
+    [per ? "assists_p36" : "apg", "Ast", f1], ["ts_pct", "TS%", pc], ["fg3_pct", "3P%", pc], [per ? "fg3m_p36" : "fg3pg", "3PM", f1], ["ft_pct", "FT%", pc],
+    ...(roleCol ? [roleCol] : []), ["score", "Score", f0]];
+  const sortKey = S.sort || (roleCol ? roleCol[0] : "score");
+  const v = (p, k) => k === "fg3pg" ? p.fg3m / p.games : value(p, k);
+  const rows = [...pool].sort((a, b) => S.dir * ((v(a, sortKey) ?? -1e9) - (v(b, sortKey) ?? -1e9)) || b.minutes - a.minutes);
+  $("#ptab").innerHTML = `<table><thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">Team</th>
+    ${cols.map(([k, l]) => `<th class="sort" data-ps="${k}" ${sortKey === k ? `aria-sort="${S.dir < 0 ? "descending" : "ascending"}"` : ""}>${l}</th>`).join("")}</tr></thead>
+    <tbody>${rows.slice(0, S.limit).map((p, i) => `<tr class="click" data-click="p${p.id}"><td>${i + 1}</td><td class="l"><b>${esc(p.name)}</b></td><td class="l">${posTag(p)}</td>
+      <td class="l"><span class="tm">${logo(p.team)}${esc(team(p.team)?.name)}</span></td>${cols.map(([k, , f]) => `<td>${f(v(p, k))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    ${rows.length > S.limit ? `<button class="more" id="pmore">Show more (${rows.length - S.limit} left)</button>` : ""}
+    <p class="note">${per ? "Pts, Reb, Ast and 3PM per 36 minutes." : "Pts, Reb, Ast and 3PM per game."} Click a column to sort.</p>`;
+}
+
+function compare() {
+  const pool = ranked().sort((a, b) => b.score - a.score);
+  S.a = S.a && player(S.a)?.q ? S.a : pool[0].id; S.b = S.b && player(S.b)?.q ? S.b : pool[1].id;
+  const opt = sel => pool.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${esc(p.name)} (${esc(team(p.team).name)})</option>`).join("");
+  const side = (k, p) => `<div class="card ${k}"><span class="pick"><span class="badge b${k}">${k.toUpperCase()}</span>Player ${k.toUpperCase()}</span>
+    <select id="sel${k}" aria-label="Player ${k.toUpperCase()}" style="width:100%">${opt(p.id)}</select>
+    <div class="who">${logo(p.team)}<div><div class="name">${esc(p.name)}</div><div class="club">${metaLine(p)}</div></div></div>
+    <div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>vs other ${p.pos.toLowerCase()}s</span></div>
+    <div class="facts"><div><strong>${f1(p.ppg)}</strong>points /game</div><div><strong>${f1(p.rpg)}</strong>rebounds /game</div><div><strong>${f1(p.apg)}</strong>assists /game</div><div><strong>${f1(p.mpg)}</strong>minutes /game</div></div></div>`;
+  const A = player(S.a), B = player(S.b);
+  const rows = [["ppg", "Points /game"], ["points_p36", "Points /36"], ["ts_pct", "True shooting %"], ["fg3m_p36", "Threes made /36"], ["fg3_pct", "3PT %"],
+    ["ft_pct", "FT %"], ["rebounds_p36", "Rebounds /36"], ["assists_p36", "Assists /36"], ["mpg", "Minutes /game"]];
+  $("#view").innerHTML = `<p class="eyebrow">Compare</p><h2>Player vs player</h2><p class="lead">Pick two ranked players. The profile chart shows scores out of 100 compared with all ranked players; the table shows the real figures.</p>
+    <div class="duel">${side("a", A)}<div><div id="rad" style="max-width:440px;margin:0 auto"></div>
+      <div class="legend" style="justify-content:center"><span><i style="background:var(--a)"></i>${esc(A.name)}</span><span><i style="background:var(--b)"></i>${esc(B.name)}</span></div>
+      <table class="cmp"><tbody>${rows.map(([k, l]) => { const a = A[k], b = B[k], fm = M[k][1];
+        return `<tr><td class="va ${a != null && (b == null || a > b) ? "win" : ""}">${fm(a)}</td><td class="mid">${l}</td><td class="vb ${b != null && (a == null || b > a) ? "win" : ""}">${fm(b)}</td></tr>`; }).join("")}</tbody></table></div>
+    ${side("b", B)}</div>`;
+  radar($("#rad"), RADAR.map(k => [M[k][0]]), [{vals: RADAR.map(k => A.pct?.[k]), color: "var(--a)"}, {vals: RADAR.map(k => B.pct?.[k]), color: "var(--b)"}], 440);
+}
+
+// ---------------------------------------------------------------- panels
+function openSheet(html) { $("#sheet").innerHTML = `<button class="close" id="close">Close ✕</button>` + html; $("#sheet").classList.add("open"); $("#scrim").classList.add("open"); $("#sheet").focus?.(); }
+function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classList.remove("open"); if (/^#(p|t)=/.test(location.hash)) history.replaceState(null, "", "#" + S.view); }
+function playerPanel(id) {
+  const p = player(id); if (!p) return;
+  history.replaceState(null, "", "#p=" + id);
+  const roles = p.roles ? Object.entries(p.roles).map(([r, v]) => `<div class="bar" style="--c:${ROLE[r][1]}"><span>${ROLE[r][0]}</span><span class="t"><i style="width:${v ?? 0}%"></i></span><b>${f0(v)}</b></div>`).join("") : "";
+  openSheet(`<div class="ph">${logo(p.team)}<div><div class="name">${esc(p.name)}</div><div class="club">${metaLine(p)}${p.starts != null ? ` · ${p.starts} starts` : ""}</div></div></div>
+    ${p.q ? `<div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>compared with other ${p.pos.toLowerCase()}s</span></div>` : `<p class="note">Not ranked: fewer than ${D.meta.min_minutes} minutes or ${D.meta.min_games} games.</p>`}
+    <div class="statgrid"><div><strong>${f1(p.ppg)}</strong>points /g</div><div><strong>${f1(p.rpg)}</strong>rebounds /g</div><div><strong>${f1(p.apg)}</strong>assists /g</div><div><strong>${f1(p.mpg)}</strong>minutes /g</div>
+      <div><strong>${pc(p.ts_pct)}</strong>true shooting</div><div><strong>${pc(p.fg3_pct)}</strong>3PT (${p.fg3m}/${p.fg3a})</div><div><strong>${pc(p.ft_pct)}</strong>free throws</div><div><strong>${f1(p.points_p36)}</strong>points /36</div></div>
+    ${roles ? `<h3>Role scores</h3><div class="bars">${roles}</div>` : ""}
+    ${p.pct ? `<h3>Profile</h3><div id="prad" style="max-width:400px;margin:0 auto"></div><p class="note">Score out of 100 per skill compared with all ranked players (outer edge = best). The real figure is under each label.</p>` : ""}
+    <div class="btnrow">${p.q ? `<button class="btn" data-cmp="${p.id}">Compare with another player</button>` : ""}<button class="btn" data-click="t${p.team}">${esc(team(p.team).name)} profile</button></div>
+    ${p.log ? `<h3>Last ${p.log.length} games</h3><div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Opponent</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>3PM</th></tr></thead>
+      <tbody>${[...p.log].reverse().map(g => `<tr><td class="l">${g.date.slice(5)}</td><td class="l"><span class="tm">${logo(g.opp)}${esc(team(g.opp)?.name || "")}</span></td><td>${g.min}</td><td><b>${g.pts}</b></td><td>${g.reb}</td><td>${g.ast}</td><td>${g.fg3m}</td></tr>`).join("")}</tbody></table></div>` : ""}`);
+  if (p.pct) radar($("#prad"), RADAR.map(k => [M[k][0], M[k][1](p[k])]), [{vals: RADAR.map(k => p.pct[k]), color: `var(--${POS[p.pos] || "F"})`}], 400);
+}
+function teamPanel(id) {
+  const t = team(id); if (!t) return;
+  history.replaceState(null, "", "#t=" + id);
+  const confRank = D.teams.filter(x => x.conf === t.conf).sort((a, b) => b.win_pct - a.win_pct).findIndex(x => x.id === id) + 1;
+  const roster = D.players.filter(p => p.team === id).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.minutes - a.minutes);
+  const lim = Math.max(...D.teams.flatMap(x => [1, 2, 3, 4].map(q => Math.abs(x["q" + q + "_margin"]))));
+  openSheet(`<div class="ph">${logo(id)}<div><div class="name">${esc(t.name)}</div><div class="club">${t.conf} · ${confRank}${["st", "nd", "rd"][confRank - 1] || "th"} in the conference</div></div></div>
+    <div class="statgrid"><div><strong>${t.wins}-${t.losses}</strong>record</div><div><strong>${sgn(t.margin)}</strong>point diff. /g</div><div><strong>${t.home_w}-${t.home_l}</strong>home</div><div><strong>${t.away_w}-${t.away_l}</strong>away</div>
+      <div><strong>${f1(t.ppg)}</strong>scored /g</div><div><strong>${f1(t.opp_ppg)}</strong>conceded /g</div><div><strong>${Math.round(t.fg3a_share * 100)}%</strong>shots are threes</div><div><strong>${f1(t.tempo)}</strong>tempo (avg 100)</div></div>
+    <h3>Quarter by quarter</h3><table class="heat"><thead><tr><th>1st Q</th><th>2nd Q</th><th>3rd Q</th><th>4th Q</th></tr></thead><tbody><tr>${[1, 2, 3, 4].map(q => heatCell(t["q" + q + "_margin"], lim)).join("")}</tr></tbody></table>
+    <p class="note">Comebacks after trailing at half-time: ${t.comebacks} of ${t.trail_half} · blown half-time leads: ${t.blown} of ${t.lead_half} · close games ${t.close_w}-${t.close_l} · overtime ${t.ot_w}-${t.ot_l}</p>
+    <h3 style="margin-top:18px">Last 10 games</h3><table><tbody>${[...t.last].reverse().map(g => `<tr><td class="l">${g.date.slice(5)}</td><td class="l"><span class="tm">${g.home ? "vs" : "at"} ${logo(g.opp)}${esc(team(g.opp)?.name)}</span></td><td><span class="form"><i class="f${g.pts > g.opp_pts ? "W" : "L"}">${g.pts > g.opp_pts ? "W" : "L"}</i></span></td><td>${g.pts}-${g.opp_pts}</td></tr>`).join("")}</tbody></table>
+    <h3 style="margin-top:18px">Players</h3><div class="scroll"><table><thead><tr><th class="l">Player</th><th class="l">Pos</th><th>G</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Score</th></tr></thead>
+      <tbody>${roster.map(p => `<tr class="click" data-click="p${p.id}"><td class="l"><b>${esc(p.name)}</b></td><td class="l">${posTag(p)}</td><td>${p.games}</td><td>${f1(p.mpg)}</td><td>${f1(p.ppg)}</td><td>${f1(p.rpg)}</td><td>${f1(p.apg)}</td><td>${f0(p.score)}</td></tr>`).join("")}</tbody></table></div>`);
+}
+
+// ---------------------------------------------------------------- search
+function search(q) {
+  const box = $("#qres"); q = q.trim().toLowerCase();
+  if (q.length < 2) { box.hidden = true; return; }
+  const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const ts = D.teams.filter(t => norm(t.name).includes(norm(q))).slice(0, 4);
+  const ps = D.players.filter(p => norm(p.name).includes(norm(q))).sort((a, b) => b.minutes - a.minutes).slice(0, 8);
+  box.innerHTML = [...ts.map(t => `<button data-click="t${t.id}">${logo(t.id)}<span>${esc(t.name)}<small>Team · ${t.wins}-${t.losses}</small></span></button>`),
+    ...ps.map(p => `<button data-click="p${p.id}">${logo(p.team)}<span>${esc(p.name)}<small>${esc(team(p.team)?.name)} · ${esc(p.pos)}</small></span></button>`)].join("") || `<p class="note" style="padding:8px">No match</p>`;
+  box.hidden = false;
+}
+
+// ---------------------------------------------------------------- routing and events
+const VIEWS = {overview, standings, teams, players, compare};
+function show(v) {
+  S.view = VIEWS[v] ? v : "overview";
+  document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v === S.view));
+  VIEWS[S.view]();
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-click]");
+  if (e.target.id === "close" || e.target.id === "scrim") return closeSheet();
+  if (c) { $("#qres").hidden = true; $("#q").value = ""; const k = c.dataset.click; return k[0] === "p" ? playerPanel(+k.slice(1)) : teamPanel(+k.slice(1)); }
+  const b = e.target.closest("button,th"); if (!b) return;
+  if (b.dataset.v) { history.replaceState(null, "", "#" + b.dataset.v); return show(b.dataset.v); }
+  if (b.dataset.go) { history.replaceState(null, "", "#" + b.dataset.go); return show(b.dataset.go); }
+  if (b.dataset.tc) { S.tchart = b.dataset.tc; document.querySelectorAll("#tch button").forEach(x => x.setAttribute("aria-pressed", x === b)); return drawTeamChart(); }
+  if (b.dataset.ts) { S.tdir = S.tsort === b.dataset.ts ? -S.tdir : -1; S.tsort = b.dataset.ts; return teamTable(); }
+  if (b.dataset.role) { S.role = b.dataset.role; S.sort = null; S.dir = -1; S.limit = 40; return players(); }
+  if (b.dataset.pos) { S.pos = b.dataset.pos; S.limit = 40; document.querySelectorAll("#poss button").forEach(x => x.setAttribute("aria-pressed", x === b)); return drawPlayers(); }
+  if (b.dataset.ps) { S.dir = (S.sort || null) === b.dataset.ps ? -S.dir : -1; S.sort = b.dataset.ps; return playerTable(playerPool()); }
+  if (b.id === "pmore") { S.limit += 60; return playerTable(playerPool()); }
+  if (b.dataset.cmp) { S.a = +b.dataset.cmp; closeSheet(); history.replaceState(null, "", "#compare"); return show("compare"); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeSheet(); $("#qres").hidden = true; }
+  if (e.key === "Enter" && e.target.dataset?.click && e.target.tagName !== "BUTTON") e.target.click?.() || e.target.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+});
+document.addEventListener("change", e => {
+  const id = e.target.id;
+  if (id === "tsel") { S.team = e.target.value; S.limit = 40; drawPlayers(); }
+  if (id === "per") { S.per = e.target.value; S.sort = null; playerTable(playerPool()); }
+  if (id === "rk") { S.ranked = e.target.checked; drawPlayers(); }
+  if (id === "xs") { S.x = e.target.value; drawPlayers(); }
+  if (id === "ys") { S.y = e.target.value; drawPlayers(); }
+  if (id === "sela") { S.a = +e.target.value; compare(); }
+  if (id === "selb") { S.b = +e.target.value; compare(); }
+});
+$("#q").addEventListener("input", e => search(e.target.value));
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === "teams") drawTeamChart(); if (S.view === "players") drawPlayers(); }, 150); });
+
+fetch("data/nba.json").then(r => r.json()).then(d => {
+  Object.assign(D, d); D.tm = Object.fromEntries(d.teams.map(t => [t.id, t])); D.pm = Object.fromEntries(d.players.map(p => [p.id, p]));
+  const m = d.meta, date = new Date(m.date + "T12:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"});
+  $("#season").textContent = m.season;
+  $("#sub").textContent = `Regular season · situation on ${date} · ${m.played} of ${m.total.toLocaleString("en")} games played`;
+  $("#foot").innerHTML = `Data: API-Basketball (API-Sports), updated every week. NBA Cup quarter- and semi-finals count like in the official standings; preseason and the Cup final do not.
+    Shooting figures leave out the ~1 in 9 box scores whose shooting does not add up. Positions from team rosters, otherwise guessed from the player's profile (*).
+    · Made by <a href="../portfolio/">Oskar Allaert</a>`;
+  const h = location.hash.slice(1);
+  if (h.startsWith("p=")) { show("players"); playerPanel(+h.slice(2)); }
+  else if (h.startsWith("t=")) { show("standings"); teamPanel(+h.slice(2)); }
+  else show(h || "overview");
+});
+</script>
