@@ -325,7 +325,7 @@ function overview() {
     ${hcard("Best team", "var(--navy)", {...bt, team: bt.id, sub: bt.conf + " Conference"}, [[`${bt.wins}-${bt.losses}`, "record"], [sgn(bt.margin), "point diff. /g"], [`${bt.last10_w}-${bt.last10_l}`, "last 10"]], "t" + bt.id)}
     </div>
     <div class="block split"><div><p class="eyebrow">Starting five</p><h2>Starting five of the season so far</h2>
-      <p class="lead">The two guards, two forwards and centre with the highest player score (all six skills, compared with their position).</p>
+      <p class="lead">The two guards, two forwards and centre with the highest player score (all six skills; specialists count extra).</p>
       <div class="court" id="court"><div class="arc"></div><div class="key"></div><div class="hoop"></div></div></div>
     <div><p class="eyebrow">Leaders</p><h2>Top 5 per skill</h2><p class="lead">Scores out of 100 compared with all ranked players.</p><div class="leaders">
       ${CATS.map(r => `<div class="ll" style="--c:${CAT[r][1]}"><h3><i></i>${CAT[r][0]}</h3><ol>
@@ -405,7 +405,7 @@ function quarterTable() {
 // Players tab: one subtab per skill. x/y = scatter axes; quad = [top-right, bottom-left] zone labels; cols = table columns.
 const SUB = {
   all: {label: "All-round", x: "mpg", y: "score", sort: "score",
-    lead: "The player score combines the six skills: scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1. Each skill is compared with players in the same position.",
+    lead: "The player score combines the six skills: scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1. Each skill is measured by how far a player is above the average of his position, and strong skills count extra: a specialist (90 and 70) beats an all-rounder (80 and 80).",
     quad: ["KEY PLAYERS", null], cols: ["score", ...CATS]},
   scoring: {label: "Scoring", x: "points_p36", y: "ts_pct", sort: "scoring",
     lead: "Scoring score: points per game (×3), true shooting % (×1.5), points per 36 (×1), 3PT % (×0.5). True shooting = points per shot, with threes and free throws counted fairly.",
@@ -480,7 +480,7 @@ function drawPlayers() {
     corners: [[tr, 1, 1, "end", "var(--bench)"], ...(bl ? [[bl, 0, 0, "start", "var(--neg)"]] : [])]});
   $("#toph").textContent = `Top 10 · ${key === "score" ? "player score" : CAT[key][0].toLowerCase() + " score"}`;
   $("#top10").innerHTML = `<ol>${best.slice(0, 10).map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)} <span class="ax" style="font-size:12px">${POS[p.pos] || ""}</span></span><b>${f0(value(p, key))}</b></button></li>`).join("")}</ol>`;
-  $("#pnote").textContent = `${pool.length} players match the filter.` + (key === "score" ? " The player score compares with the same position; the skill scores in the table compare with everyone." : "");
+  $("#pnote").textContent = `${pool.length} players match the filter.` + (key === "score" ? " The skill scores in the table compare with everyone; the player score uses each skill's distance from the position average." : "");
   drawExtra(pool);
   playerTable(pool);
 }
@@ -525,7 +525,7 @@ function compare() {
   const side = (k, p) => `<div class="card ${k}"><span class="pick"><span class="badge b${k}">${k.toUpperCase()}</span>Player ${k.toUpperCase()}</span>
     <select id="sel${k}" aria-label="Player ${k.toUpperCase()}" style="width:100%">${opt(p.id)}</select>
     <div class="who">${logo(p.team)}<div><div class="name">${esc(p.name)}</div><div class="club">${metaLine(p)}</div></div></div>
-    <div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>vs other ${p.pos.toLowerCase()}s</span></div>
+    <div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>better than ${f0(p.score)}% of ranked players</span></div>
     <div class="facts"><div><strong>${f1(p.ppg)}</strong>points /game</div><div><strong>${f1(p.rpg)}</strong>rebounds /game</div><div><strong>${f1(p.apg)}</strong>assists /game</div><div><strong>${f1(p.mpg)}</strong>minutes /game</div></div></div>`;
   const A = player(S.a), B = player(S.b);
   const rows = [...CATS.map(k => [k, CAT[k][0] + " score"]), ["ppg", "Points /game"], ["ts_pct", "True shooting %"], ["fg3_pct", "3PT %"], ["assists_p36", "Assists /36"],
@@ -546,16 +546,16 @@ function closeSheet() { $("#sheet").classList.remove("open"); $("#scrim").classL
 function playerPanel(id) {
   const p = player(id); if (!p) return;
   history.replaceState(null, "", "#p=" + id);
-  const bars = p.cats ? CATS.map(k => `<div class="bar" style="--c:${CAT[k][1]}" ${tip(`<b>${CAT[k][0]}</b>vs all ranked players: ${f0(p.cats[k])}<br>vs other ${p.pos.toLowerCase()}s: ${f0(p.pos_cats?.[k])}`)}><span>${CAT[k][0]}</span><span class="t"><i style="width:${p.cats[k] ?? 0}%"></i></span><b>${f0(p.cats[k])}</b></div>`).join("") : "";
+  const bars = p.cats ? CATS.map(k => `<div class="bar" style="--c:${CAT[k][1]}" ${tip(`<b>${CAT[k][0]}</b>vs all ranked players: ${f0(p.cats[k])}<br>vs other ${p.pos.toLowerCase()}s: ${f0(p.pos_cats?.[k])} (50 = average)`)}><span>${CAT[k][0]}</span><span class="t"><i style="width:${p.cats[k] ?? 0}%"></i></span><b>${f0(p.cats[k])}</b></div>`).join("") : "";
   const form = p.recent_ppg != null ? `<p class="note">Form: ${f1(p.recent_ppg)} points per game in the last 10 games, ${f1(p.before_ppg)} in the games before (${sgn(p.recent_ppg - p.before_ppg)}).</p>` : "";
   openSheet(`<div class="ph">${logo(p.team)}<div><div class="name">${esc(p.name)}</div><div class="club">${metaLine(p)}${p.starts != null ? ` · ${p.starts} starts` : ""}</div></div></div>
-    ${p.q ? `<div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>compared with other ${p.pos.toLowerCase()}s</span></div>` : `<p class="note">Not ranked: fewer than ${D.meta.min_minutes} minutes or ${D.meta.min_games} games.</p>`}
+    ${p.q ? `<div class="score"><b>${f0(p.score)}</b><span>/100 player score<br>better than ${f0(p.score)}% of ranked players</span></div>` : `<p class="note">Not ranked: fewer than ${D.meta.min_minutes} minutes or ${D.meta.min_games} games.</p>`}
     <p class="note" style="margin-top:0">Played ${p.games} of ${p.team_games} team games (${pc0(p.games_share)}) · ${f1(p.mpg)} minutes per game</p>
     <div class="statgrid"><div><strong>${f1(p.ppg)}</strong>points /g</div><div><strong>${f1(p.rpg)}</strong>rebounds /g</div><div><strong>${f1(p.apg)}</strong>assists /g</div><div><strong>${pc(p.ts_pct)}</strong>true shooting</div>
       <div><strong>${pc(p.fg3_pct)}</strong>3PT (${p.fg3m}/${p.fg3a})</div><div><strong>${f1(p.steals_p36)}</strong>steals /36</div><div><strong>${f1(p.blocks_p36)}</strong>blocks /36</div><div><strong>${f2(p.ast_tov)}</strong>assists per turnover</div>
       <div><strong>${f1(p.oreb_p36)}</strong>off. reb /36</div><div><strong>${f1(p.dreb_p36)}</strong>def. reb /36</div><div><strong>${f1(p.fouls_p36)}</strong>fouls /36</div><div><strong>${sgn(p.plus_minus_p36)}</strong>plus-minus /36</div></div>
     <p class="note" style="margin-top:-4px">Plus-minus = point difference while he is on the court. Shown, but not in the scores: it depends a lot on his teammates.</p>
-    ${bars ? `<h3 style="margin-top:14px">Skill scores</h3><div class="bars">${bars}</div><p class="note">Out of 100 compared with all ranked players (hover for the score within his position, which makes up the player score).</p>
+    ${bars ? `<h3 style="margin-top:14px">Skill scores</h3><div class="bars">${bars}</div><p class="note">Out of 100 compared with all ranked players. Hover for the score within his position (50 = average), which makes up the player score.</p>
       <div id="prad" style="max-width:400px;margin:0 auto"></div>` : ""}
     ${form}
     <div class="btnrow">${p.q ? `<button class="btn" data-cmp="${p.id}">Compare with another player</button>` : ""}<button class="btn" data-click="t${p.team}">${esc(team(p.team).name)} profile</button></div>
@@ -636,7 +636,7 @@ fetch("data/nba.json").then(r => r.json()).then(d => {
   $("#season").textContent = m.season;
   $("#sub").textContent = `Regular season · situation on ${date} · ${m.played} of ${m.total.toLocaleString("en")} games played`;
   $("#foot").innerHTML = `Data: NBA API of API-Sports, updated every week. Regular season only (preseason games are left out).
-    Positions = the position a player played most often in the box scores. Scores: share of ranked players with a worse figure; player score = scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1 (compared within the position). · Made by <a href="../portfolio/">Oskar Allaert</a>`;
+    Positions = the position a player played most often in the box scores. Scores: share of ranked players with a worse figure; player score = scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1 (distance from the position average; strong skills count extra). · Made by <a href="../portfolio/">Oskar Allaert</a>`;
   const h = location.hash.slice(1);
   if (h.startsWith("p=")) { show("players"); playerPanel(+h.slice(2)); }
   else if (h.startsWith("t=")) { show("standings"); teamPanel(+h.slice(2)); }
