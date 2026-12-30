@@ -439,7 +439,7 @@ function playerPool() {
 function players() {
   const sub = SUB[S.cat], teamsOpt = [...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
   $("#view").innerHTML = `<p class="eyebrow">Players</p><h2>Player rankings per skill</h2>
-    <p class="lead">Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes and ${D.meta.min_games}+ games, growing with the season) he is better than. Click a player for his profile.</p>
+    <p class="lead">Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes and ${D.meta.min_games}+ games, growing with the season) he is better than. Each figure counts by how far a player is above average, and extremes count extra: one outstanding figure beats two decent ones. Click a player for his profile.</p>
     <div class="tabs" id="cats">${Object.entries(SUB).map(([k, v]) => `<button data-cat="${k}" aria-pressed="${S.cat === k}" ${CAT[k] ? `style="--c:${CAT[k][1]}"` : ""}>${v.label}</button>`).join("")}</div>
     <div class="controls">
       <div class="tabs" style="margin:0" id="poss">${[["all", "All"], ["Guard", "Guards"], ["Forward", "Forwards"], ["Center", "Centres"]].map(([k, l]) => `<button data-pos="${k}" aria-pressed="${S.pos === k}">${l}</button>`).join("")}</div>
