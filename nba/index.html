@@ -195,7 +195,7 @@ const LOWER = new Set(["turnovers_p36", "fouls_p36"]);          // lower = bette
 const f2 = v => v == null ? "–" : (+v).toFixed(2);
 const pc0 = v => v == null ? "–" : Math.round(v) + "%";
 // metrics: key -> [label, formatter]; labels for the rest come from the data (meta.labels)
-const M = {score: ["Quality score", f0], value: ["Season value", f0], usage: ["Usage %", pc], ts_pct: ["True shooting %", pc], fg3_pct: ["3PT %", pc], ft_pct: ["FT %", pc], ast_tov: ["Assists per turnover (adj.)", f2],
+const M = {score: ["Quality score", f0], value: ["Season value", f0], usage: ["Usage %", pc], ts_pct: ["True shooting %", pc], fg3_pct: ["3PT %", pc], ft_pct: ["FT %", pc], ast_tov: ["Assists per turnover (adj.)", f2], stocks_foul: ["(Steals + blocks) per foul", f2],
   games_share: ["Games played %", pc0], plus_minus_p36: ["Plus-minus /36", sgn], fg3pg: ["Threes made /game", f1]};
 const lab = k => M[k]?.[0] || D.meta.labels[k] || CAT[k]?.[0] || k;
 const fmt = k => M[k]?.[1] || (CAT[k] ? f0 : f1);
@@ -426,13 +426,13 @@ const SUB = {
     lead: "Rebounding score: offensive rebounds per 36 (×2) and defensive rebounds per 36 (×1.5). Offensive rebounds weigh more: they give the team a new attack.",
     quad: ["STRONG ON BOTH BOARDS", "FEW REBOUNDS"], cols: ["rebounding", "rpg", "oreb_p36", "dreb_p36", "score"]},
   defence: {label: "Defence", x: "steals_p36", y: "blocks_p36", sort: "defence",
-    lead: "Defence score: steals per 36 (×1.5), blocks per 36 (×1.5) and fouls per 36 (×1, fewer = better). Box scores only see steals and blocks: good positional defence without them stays invisible.",
-    quad: ["STEALS AND BLOCKS", "FEW STEALS AND BLOCKS"], cols: ["defence", "steals_p36", "blocks_p36", "dreb_p36", "fouls_p36", "score"]},
+    lead: "Defence score: steals per 36 (×1.5), blocks per 36 (×1.5) and (steals + blocks) per foul (×1): how much a player disrupts without fouling. Box scores only see steals and blocks: rim protection without a block and good positional defence stay invisible.",
+    quad: ["STEALS AND BLOCKS", "FEW STEALS AND BLOCKS"], cols: ["defence", "steals_p36", "blocks_p36", "stocks_foul", "fouls_p36", "score"]},
   availability: {label: "Availability", x: "games_share", y: "mpg", sort: "availability",
     lead: "Availability score: share of his team's games played (×2) and minutes per game (×1). It is not part of the quality score, but of the season value. For traded players only the games of the teams he played for count.",
     quad: ["ALWAYS THERE, PLAYS A LOT", "OFTEN MISSING, FEW MINUTES"], cols: ["availability", "games", "team_games", "games_share", "mpg", "score"]},
 };
-const COLHEAD = {score: "Quality", value: "Value", usage: "Usage", games: "G", team_games: "Team G", games_share: "Played", mpg: "Min", ppg: "Pts /g", points_p36: "Pts /36", ts_pct: "TS%", fta_p36: "FTA /36",
+const COLHEAD = {stocks_foul: "Stl+Blk /foul", score: "Quality", value: "Value", usage: "Usage", games: "G", team_games: "Team G", games_share: "Played", mpg: "Min", ppg: "Pts /g", points_p36: "Pts /36", ts_pct: "TS%", fta_p36: "FTA /36",
   ft_pct: "FT%", fg3pg: "3PM /g", fg3m_p36: "3PM /36", fg3a_p36: "3PA /36", fg3_pct: "3P%", apg: "Ast /g", assists_p36: "Ast /36", turnovers_p36: "Tov /36",
   ast_tov: "Ast/Tov", rpg: "Reb /g", oreb_p36: "OReb /36", dreb_p36: "DReb /36", steals_p36: "Stl /36", blocks_p36: "Blk /36", fouls_p36: "Fouls /36"};
 const head = k => COLHEAD[k] || CAT[k]?.[0] || lab(k);
