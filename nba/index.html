@@ -637,7 +637,8 @@ $("#q").addEventListener("input", e => search(e.target.value));
 document.addEventListener("input", e => { if (e.target.id === "hl") { S.hl = e.target.value; drawPlayers(); } });
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (S.view === "teams") drawTeamChart(); if (S.view === "players") drawPlayers(); }, 150); });
 
-fetch("data/nba.json", {cache: "no-cache"}).then(r => r.json())   // always ask for the newest data (no stale copy).then(d => {
+// cache: "no-cache" = always ask for the newest data (no stale copy)
+fetch("data/nba.json", {cache: "no-cache"}).then(r => r.json()).then(d => {
   Object.assign(D, d); D.tm = Object.fromEntries(d.teams.map(t => [t.id, t])); D.pm = Object.fromEntries(d.players.map(p => [p.id, p]));
   const m = d.meta, date = new Date(m.date + "T12:00:00").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"});
   $("#season").textContent = m.season;
