@@ -325,7 +325,7 @@ function overview() {
     ${hcard("Best team", "var(--navy)", {...bt, team: bt.id, sub: bt.conf + " Conference"}, [[`${bt.wins}-${bt.losses}`, "record"], [sgn(bt.margin), "point diff. /g"], [`${bt.last10_w}-${bt.last10_l}`, "last 10"]], "t" + bt.id)}
     </div>
     <div class="block split"><div><p class="eyebrow">Starting five</p><h2>Starting five of the season so far</h2>
-      <p class="lead">The two guards, two forwards and centre with the highest player score (all six skills; specialists count extra).</p>
+      <p class="lead">The two guards, two forwards and centre with the highest player score (all six skills; strengths and weaknesses count extra).</p>
       <div class="court" id="court"><div class="arc"></div><div class="key"></div><div class="hoop"></div></div></div>
     <div><p class="eyebrow">Leaders</p><h2>Top 5 per skill</h2><p class="lead">Scores out of 100 compared with all ranked players.</p><div class="leaders">
       ${CATS.map(r => `<div class="ll" style="--c:${CAT[r][1]}"><h3><i></i>${CAT[r][0]}</h3><ol>
@@ -405,7 +405,7 @@ function quarterTable() {
 // Players tab: one subtab per skill. x/y = scatter axes; quad = [top-right, bottom-left] zone labels; cols = table columns.
 const SUB = {
   all: {label: "All-round", x: "mpg", y: "score", sort: "score",
-    lead: "The player score combines the six skills: scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1. Each skill is measured by how far a player is above the average of his position, and strong skills count extra: a specialist (90 and 70) beats an all-rounder (80 and 80).",
+    lead: "The player score combines the six skills: scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1. Each skill is measured by how far a player is above the average of his position, and extremes weigh more: a specialist (90 and 70) beats an all-rounder (80 and 80), but a clear weakness also pulls harder.",
     quad: ["KEY PLAYERS", null], cols: ["score", ...CATS]},
   scoring: {label: "Scoring", x: "points_p36", y: "ts_pct", sort: "scoring",
     lead: "Scoring score: points per game (×3), true shooting % (×1.5), points per 36 (×1), 3PT % (×0.5). True shooting = points per shot, with threes and free throws counted fairly.",
@@ -439,7 +439,7 @@ function playerPool() {
 function players() {
   const sub = SUB[S.cat], teamsOpt = [...D.teams].sort((a, b) => a.name.localeCompare(b.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
   $("#view").innerHTML = `<p class="eyebrow">Players</p><h2>Player rankings per skill</h2>
-    <p class="lead">Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes and ${D.meta.min_games}+ games, growing with the season) he is better than. Each figure counts by how far a player is above average, and extremes count extra: one outstanding figure beats two decent ones. Click a player for his profile.</p>
+    <p class="lead">Scores out of 100: the share of ranked players (${D.meta.min_minutes}+ minutes and ${D.meta.min_games}+ games, growing with the season) he is better than. Each figure counts by how far a player is above or below average, and extremes weigh more in both directions: an outstanding figure counts extra, and so does a clear weakness. Click a player for his profile.</p>
     <div class="tabs" id="cats">${Object.entries(SUB).map(([k, v]) => `<button data-cat="${k}" aria-pressed="${S.cat === k}" ${CAT[k] ? `style="--c:${CAT[k][1]}"` : ""}>${v.label}</button>`).join("")}</div>
     <div class="controls">
       <div class="tabs" style="margin:0" id="poss">${[["all", "All"], ["Guard", "Guards"], ["Forward", "Forwards"], ["Center", "Centres"]].map(([k, l]) => `<button data-pos="${k}" aria-pressed="${S.pos === k}">${l}</button>`).join("")}</div>
@@ -636,7 +636,7 @@ fetch("data/nba.json").then(r => r.json()).then(d => {
   $("#season").textContent = m.season;
   $("#sub").textContent = `Regular season · situation on ${date} · ${m.played} of ${m.total.toLocaleString("en")} games played`;
   $("#foot").innerHTML = `Data: NBA API of API-Sports, updated every week. Regular season only (preseason games are left out).
-    Positions = the position a player played most often in the box scores. Scores: share of ranked players with a worse figure; player score = scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1 (distance from the position average; strong skills count extra). · Made by <a href="../portfolio/">Oskar Allaert</a>`;
+    Positions = the position a player played most often in the box scores. Scores: share of ranked players with a worse figure; player score = scoring ×2, shooting ×1, playmaking ×2, defence ×3, rebounding ×1, availability ×1 (distance from the position average; very strong and very weak skills count extra). · Made by <a href="../portfolio/">Oskar Allaert</a>`;
   const h = location.hash.slice(1);
   if (h.startsWith("p=")) { show("players"); playerPanel(+h.slice(2)); }
   else if (h.startsWith("t=")) { show("standings"); teamPanel(+h.slice(2)); }
