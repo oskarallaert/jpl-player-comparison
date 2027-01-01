@@ -178,7 +178,7 @@ footer a{color:inherit}
 
 <script>
 const D = {};                       // data: meta, teams, players
-const S = {view: "overview", tchart: "attack", cat: "all", pos: "all", team: "all", conf: "all", ranked: true, bench: false, hl: "",
+const S = {view: "overview", tchart: "attack", cat: "scoring", pos: "all", team: "all", conf: "all", ranked: true, bench: false, hl: "",
            sort: null, dir: -1, limit: 40, a: null, b: null, tsort: "win_pct", tdir: -1};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -296,6 +296,12 @@ function value(p, k) {
 }
 // sort key: quality and value use the exact rank (two players can both show 100)
 const order = (p, k) => k === "score" && p.rank ? -p.rank : k === "value" && p.value_rank ? -p.value_rank : value(p, k);
+// Scores are whole numbers, except where two neighbours in a list would show the same number: then one decimal.
+function tieFmt(vals) {
+  const r = vals.map(v => v == null ? null : Math.round(v));
+  return vals.map((v, i) => v == null ? "–" : (r[i] === r[i - 1] || r[i] === r[i + 1]) ? (+v).toFixed(1) : String(r[i]));
+}
+const SCORE_KEYS = new Set(["score", "value", ...Object.keys(CAT)]);
 const topBy = (k, n = 5, pool = ranked()) => pool.filter(p => value(p, k) != null).sort((a, b) => order(b, k) - order(a, k)).slice(0, n);
 const metaLine = p => `${esc(team(p.team)?.name)} · ${esc(p.pos)}${p.guess ? "*" : ""} · ${p.games} games`;
 function hcard(label, color, p, stats, click) {
@@ -331,7 +337,7 @@ function overview() {
       <div class="court" id="court"><div class="arc"></div><div class="key"></div><div class="hoop"></div></div></div>
     <div><p class="eyebrow">Leaders</p><h2>Top 5 per skill</h2><p class="lead">50 = average ranked player. The top is strict: 80 = far above average, 90 = exceptional, 99 = almost unreachable.</p><div class="leaders">
       ${CATS.map(r => `<div class="ll" style="--c:${CAT[r][1]}"><h3><i></i>${CAT[r][0]}</h3><ol>
-        ${topBy(r).map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)}</span><b>${f0(value(p, r))}</b></button></li>`).join("")}</ol></div>`).join("")}
+        ${(l => { const t = tieFmt(l.map(p => value(p, r))); return l.map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)}</span><b>${t[i]}</b></button></li>`).join(""); })(topBy(r))}</ol></div>`).join("")}
       </div><button class="more" data-go="players">All players →</button></div></div>`;
   $("#view").innerHTML = h;
   const five = [...topBy("score", 2, ranked().filter(p => p.pos === "Guard")), ...topBy("score", 2, ranked().filter(p => p.pos === "Forward")),
@@ -406,28 +412,25 @@ function quarterTable() {
 
 // Players tab: one subtab per skill. x/y = scatter axes; quad = [top-right, bottom-left] zone labels; cols = table columns.
 const SUB = {
-  all: {label: "All-round", x: "mpg", y: "score", sort: "score",
-    lead: "Quality score: the five playing skills compared with players in the same position, with weights per position (guards: scoring 2, playmaking 2, shooting 1.5, defence 1.5, rebounding 0.5 · forwards: scoring 2, defence 2, playmaking 1.5, shooting 1, rebounding 1 · centres: scoring 2, defence 2, rebounding 2, playmaking 1, shooting 0.5). Very strong and very weak skills count extra. Season value = quality adjusted for how much of a full load (36 minutes in every team game) he played.",
-    quad: ["KEY PLAYERS", null], cols: ["score", "value", ...CATS]},
   scoring: {label: "Scoring", x: "points_p36", y: "ts_pct", sort: "scoring",
     lead: "Scoring score: points per 36 (×3) and true shooting % (×1.5, adjusted for the number of shots). Usage % (share of the team's plays he finishes while on the court) is shown as context: high efficiency on high usage is the hardest.",
-    quad: ["MANY POINTS, EFFICIENT", "FEW POINTS, INEFFICIENT"], cols: ["scoring", "ppg", "points_p36", "ts_pct", "usage", "fta_p36"]},
+    quad: ["MANY POINTS, EFFICIENT", "FEW POINTS, INEFFICIENT"], cols: ["scoring", "ppg", "points_p36", "ts_pct", "usage", "fta_p36", "score"]},
   shooting: {label: "Shooting", x: "fg3a_p36", y: "fg3_pct", sort: "shooting",
     lead: () => `Shooting score: 3PT % (×2), threes made per 36 (×1.5), threes attempted per 36 (×1), FT % (×0.5). The percentages in the score are adjusted for the number of attempts (few attempts = pulled towards the league average); the table shows the real 3PT % from ${D.meta.min_3pa} attempts.`,
-    quad: ["SHOOTS A LOT, MAKES A LOT", "RARELY SHOOTS, MISSES"], cols: ["shooting", "fg3pg", "fg3m_p36", "fg3a_p36", "fg3_pct", "ft_pct"]},
+    quad: ["SHOOTS A LOT, MAKES A LOT", "RARELY SHOOTS, MISSES"], cols: ["shooting", "fg3pg", "fg3m_p36", "fg3a_p36", "fg3_pct", "ft_pct", "score"]},
   playmaking: {label: "Playmaking", x: "assists_p36", y: "turnovers_p36", invertY: true, sort: "playmaking",
     lead: "Playmaking score: assists per 36 (×3) and assists per turnover (×2, adjusted: players with few turnovers are pulled towards the league average). The vertical axis is flipped: higher = fewer turnovers. Dotted lines: 2 and 3 assists per turnover.",
     quad: ["MANY ASSISTS, FEW TURNOVERS", "FEW ASSISTS, MANY TURNOVERS"], rays: [[1 / 2, "2 assists per turnover"], [1 / 3, "3 per turnover"]],
-    cols: ["playmaking", "apg", "assists_p36", "turnovers_p36", "ast_tov"]},
+    cols: ["playmaking", "apg", "assists_p36", "turnovers_p36", "ast_tov", "score"]},
   rebounding: {label: "Rebounding", x: "dreb_p36", y: "oreb_p36", sort: "rebounding",
     lead: "Rebounding score: offensive rebounds per 36 (×2) and defensive rebounds per 36 (×1.5). Offensive rebounds weigh more: they give the team a new attack.",
-    quad: ["STRONG ON BOTH BOARDS", "FEW REBOUNDS"], cols: ["rebounding", "rpg", "oreb_p36", "dreb_p36"]},
+    quad: ["STRONG ON BOTH BOARDS", "FEW REBOUNDS"], cols: ["rebounding", "rpg", "oreb_p36", "dreb_p36", "score"]},
   defence: {label: "Defence", x: "steals_p36", y: "blocks_p36", sort: "defence",
     lead: "Defence score: steals per 36 (×1.5), blocks per 36 (×1.5) and fouls per 36 (×1, fewer = better). Box scores only see steals and blocks: good positional defence without them stays invisible.",
-    quad: ["STEALS AND BLOCKS", "FEW STEALS AND BLOCKS"], cols: ["defence", "steals_p36", "blocks_p36", "dreb_p36", "fouls_p36"]},
+    quad: ["STEALS AND BLOCKS", "FEW STEALS AND BLOCKS"], cols: ["defence", "steals_p36", "blocks_p36", "dreb_p36", "fouls_p36", "score"]},
   availability: {label: "Availability", x: "games_share", y: "mpg", sort: "availability",
     lead: "Availability score: share of his team's games played (×2) and minutes per game (×1). It is not part of the quality score, but of the season value. For traded players only the games of the teams he played for count.",
-    quad: ["ALWAYS THERE, PLAYS A LOT", "OFTEN MISSING, FEW MINUTES"], cols: ["availability", "games", "team_games", "games_share", "mpg"]},
+    quad: ["ALWAYS THERE, PLAYS A LOT", "OFTEN MISSING, FEW MINUTES"], cols: ["availability", "games", "team_games", "games_share", "mpg", "score"]},
 };
 const COLHEAD = {score: "Quality", value: "Value", usage: "Usage", games: "G", team_games: "Team G", games_share: "Played", mpg: "Min", ppg: "Pts /g", points_p36: "Pts /36", ts_pct: "TS%", fta_p36: "FTA /36",
   ft_pct: "FT%", fg3pg: "3PM /g", fg3m_p36: "3PM /36", fg3a_p36: "3PA /36", fg3_pct: "3P%", apg: "Ast /g", assists_p36: "Ast /36", turnovers_p36: "Tov /36",
@@ -481,7 +484,8 @@ function drawPlayers() {
     avgX: avg(sub.x), avgY: avg(sub.y), rays: sub.rays,
     corners: [[tr, 1, 1, "end", "var(--bench)"], ...(bl ? [[bl, 0, 0, "start", "var(--neg)"]] : [])]});
   $("#toph").textContent = `Top 10 · ${key === "score" ? "quality score" : CAT[key][0].toLowerCase() + " score"}`;
-  $("#top10").innerHTML = `<ol>${best.slice(0, 10).map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)} <span class="ax" style="font-size:12px">${POS[p.pos] || ""}</span></span><b>${f0(value(p, key))}</b></button></li>`).join("")}</ol>`;
+  const t10 = tieFmt(best.slice(0, 10).map(p => value(p, key)));
+  $("#top10").innerHTML = `<ol>${best.slice(0, 10).map((p, i) => `<li><button data-click="p${p.id}"><span class="ax">${i + 1}</span>${logo(p.team)}<span class="n">${esc(p.name)} <span class="ax" style="font-size:12px">${POS[p.pos] || ""}</span></span><b>${t10[i]}</b></button></li>`).join("")}</ol>`;
   $("#pnote").textContent = `${pool.length} players match the filter.` + (key === "score" ? " The skill scores in the table compare with everyone; the quality score compares each skill within the position." : "");
   drawExtra(pool);
   playerTable(pool);
@@ -512,10 +516,11 @@ function playerTable(pool) {
   const sub = SUB[S.cat], cols = sub.cols, sortKey = S.sort || sub.sort;
   const sv = (p, k) => { const v = value(p, k); return v == null ? null : LOWER.has(k) ? -v : order(p, k); };
   const rows = [...pool].sort((a, b) => S.dir * ((sv(a, sortKey) ?? -1e9) - (sv(b, sortKey) ?? -1e9)) || b.minutes - a.minutes);
+  const shownRows = rows.slice(0, S.limit), tie = SCORE_KEYS.has(sortKey) ? tieFmt(shownRows.map(p => value(p, sortKey))) : null;
   $("#ptab").innerHTML = `<h3>All players</h3><table><thead><tr><th>#</th><th class="l">Player</th><th class="l">Pos</th><th class="l">Team</th>
     ${cols.map(k => `<th class="sort" data-ps="${k}" ${sortKey === k ? `aria-sort="${S.dir < 0 ? "descending" : "ascending"}"` : ""} ${tip(lab(k))}>${head(k)}</th>`).join("")}</tr></thead>
     <tbody>${rows.slice(0, S.limit).map((p, i) => `<tr class="click" data-click="p${p.id}"><td>${i + 1}</td><td class="l"><b>${esc(p.name)}</b></td><td class="l">${posTag(p)}</td>
-      <td class="l"><span class="tm">${logo(p.team)}${esc(team(p.team)?.name)}</span></td>${cols.map(k => `<td>${fmt(k)(value(p, k))}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <td class="l"><span class="tm">${logo(p.team)}${esc(team(p.team)?.name)}</span></td>${cols.map(k => `<td>${tie && k === sortKey ? tie[i] : fmt(k)(value(p, k))}</td>`).join("")}</tr>`).join("")}</tbody></table>
     ${rows.length > S.limit ? `<button class="more" id="pmore">Show more (${rows.length - S.limit} left)</button>` : ""}
     <p class="note">Click a column to sort (for turnovers and fouls the best = the lowest comes first). Skill scores compared with all ranked players (50 = average).</p>`;
 }
@@ -527,7 +532,7 @@ function compare() {
   const side = (k, p) => `<div class="card ${k}"><span class="pick"><span class="badge b${k}">${k.toUpperCase()}</span>Player ${k.toUpperCase()}</span>
     <select id="sel${k}" aria-label="Player ${k.toUpperCase()}" style="width:100%">${opt(p.id)}</select>
     <div class="who">${logo(p.team)}<div><div class="name">${esc(p.name)}</div><div class="club">${metaLine(p)}</div></div></div>
-    <div class="score"><b>${f0(p.score)}</b><span>quality score (50 = average)<br>#${p.rank} of ${D.meta.ranked} · season value ${f0(p.value)} (#${p.value_rank})</span></div>
+    <div class="score"><b>${tieFmt([A.score, B.score])[k === "a" ? 0 : 1]}</b><span>quality score (50 = average)<br>#${p.rank} of ${D.meta.ranked} · season value ${f0(p.value)} (#${p.value_rank})</span></div>
     <div class="facts"><div><strong>${f1(p.ppg)}</strong>points /game</div><div><strong>${f1(p.rpg)}</strong>rebounds /game</div><div><strong>${f1(p.apg)}</strong>assists /game</div><div><strong>${f1(p.mpg)}</strong>minutes /game</div></div></div>`;
   const A = player(S.a), B = player(S.b);
   const rows = [...CATS.map(k => [k, CAT[k][0] + " score"]), ["ppg", "Points /game"], ["ts_pct", "True shooting %"], ["fg3_pct", "3PT %"], ["assists_p36", "Assists /36"],
@@ -536,8 +541,8 @@ function compare() {
   $("#view").innerHTML = `<p class="eyebrow">Compare</p><h2>Player vs player</h2><p class="lead">Pick two ranked players. The profile chart shows the six skill scores (compared with all ranked players, 50 = average); the table shows the scores and the real figures. For turnovers and fouls, lower wins.</p>
     <div class="duel">${side("a", A)}<div><div id="rad" style="max-width:440px;margin:0 auto"></div>
       <div class="legend" style="justify-content:center"><span><i style="background:var(--a)"></i>${esc(A.name)}</span><span><i style="background:var(--b)"></i>${esc(B.name)}</span></div>
-      <table class="cmp"><tbody>${rows.map(([k, l]) => { const a = value(A, k), b = value(B, k), fm = fmt(k), s = LOWER.has(k) ? -1 : 1;
-        return `<tr><td class="va ${a != null && (b == null || s * a > s * b) ? "win" : ""}">${fm(a)}</td><td class="mid">${l}</td><td class="vb ${b != null && (a == null || s * b > s * a) ? "win" : ""}">${fm(b)}</td></tr>`; }).join("")}</tbody></table></div>
+      <table class="cmp"><tbody>${rows.map(([k, l]) => { const a = value(A, k), b = value(B, k), fm = fmt(k), s = LOWER.has(k) ? -1 : 1, [ta, tb] = CAT[k] ? tieFmt([a, b]) : [fm(a), fm(b)];
+        return `<tr><td class="va ${a != null && (b == null || s * a > s * b) ? "win" : ""}">${ta}</td><td class="mid">${l}</td><td class="vb ${b != null && (a == null || s * b > s * a) ? "win" : ""}">${tb}</td></tr>`; }).join("")}</tbody></table></div>
     ${side("b", B)}</div>`;
   radar($("#rad"), CATS.map(k => [CAT[k][0]]), [{vals: CATS.map(k => A.cats?.[k]), color: "var(--a)"}, {vals: CATS.map(k => B.cats?.[k]), color: "var(--b)"}], 440);
 }
